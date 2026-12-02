@@ -1,4 +1,591 @@
 {
+  "kirinCannMnnCpuAb20261202": {
+    "date": "2026-12-02",
+    "soc": "Kirin9050",
+    "cannVersion": "111.636.120.010",
+    "weights": "Real music DiT W8/g64 expanded to float for shared ONNX; CANN portable OM FP16 conversion requested; synthetic convolution controls",
+    "mnnThreads": 6,
+    "mnnMemory": "normal",
+    "relativeL2Budget": 0.01,
+    "batteryTemperatureRangeC": [
+      30.0,
+      31.0
+    ],
+    "speedupReference": "Fastest numerically passing same-ONNX MNN configuration; production W8 speedup unmeasured",
+    "claudeReviewModel": "deepseek-v4.1-flash",
+    "hardwareTraceCollected": false,
+    "ab": {
+      "mnnCpuHigh": {
+        "dit-ffn-256": {
+          "passed": true,
+          "relativeL2": [
+            0.00012807103573695623,
+            0.00012807103573695623
+          ],
+          "buildCodes": [
+            null,
+            null
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 102.717,
+          "warmIncludingIoMedianMs": 103.0799
+        },
+        "dit-block-r1": {
+          "passed": true,
+          "relativeL2": [
+            6.049382386584039e-05,
+            6.049382386584039e-05
+          ],
+          "buildCodes": [
+            null,
+            null
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 180.233,
+          "warmIncludingIoMedianMs": 180.6174
+        },
+        "dit-block-r2": {
+          "passed": true,
+          "relativeL2": [
+            6.049382386584039e-05,
+            6.049382386584039e-05
+          ],
+          "buildCodes": [
+            null,
+            null
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 183.1702,
+          "warmIncludingIoMedianMs": 183.5373
+        },
+        "conv1-4096": {
+          "passed": true,
+          "relativeL2": [
+            0.0,
+            0.0
+          ],
+          "buildCodes": [
+            null,
+            null
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 1.538,
+          "warmIncludingIoMedianMs": 1.7516
+        },
+        "stack-4096": {
+          "passed": true,
+          "relativeL2": [
+            4.445352432725334e-07,
+            4.445352432725334e-07
+          ],
+          "buildCodes": [
+            null,
+            null
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 12.6467,
+          "warmIncludingIoMedianMs": 12.882
+        },
+        "stack-16384": {
+          "passed": true,
+          "relativeL2": [
+            4.4427648500434053e-07,
+            4.4427648500434053e-07
+          ],
+          "buildCodes": [
+            null,
+            null
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 50.5652,
+          "warmIncludingIoMedianMs": 52.2913
+        },
+        "dit-ffn-native-btc": {
+          "passed": true,
+          "relativeL2": [
+            0.00012807103573695468,
+            0.00012807103573695468
+          ],
+          "buildCodes": [
+            null,
+            null
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 105.6655,
+          "warmIncludingIoMedianMs": 106.0494
+        }
+      },
+      "mnnCpuLow": {
+        "dit-ffn-256": {
+          "passed": false,
+          "relativeL2": [
+            0.056403798574402524,
+            0.056403798574402524
+          ],
+          "buildCodes": [
+            null,
+            null
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": false,
+          "warmForwardMedianMs": 54.74,
+          "warmIncludingIoMedianMs": 55.119
+        },
+        "dit-block-r1": {
+          "passed": false,
+          "relativeL2": [
+            0.01468790514954763,
+            0.01468790514954763
+          ],
+          "buildCodes": [
+            null,
+            null
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": false,
+          "warmForwardMedianMs": 105.9016,
+          "warmIncludingIoMedianMs": 106.3889
+        },
+        "dit-block-r2": {
+          "passed": false,
+          "relativeL2": [
+            0.01468790514954763,
+            0.01468790514954763
+          ],
+          "buildCodes": [
+            null,
+            null
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": false,
+          "warmForwardMedianMs": 101.827,
+          "warmIncludingIoMedianMs": 102.2549
+        },
+        "conv1-4096": {
+          "passed": true,
+          "relativeL2": [
+            0.0016837551777508961,
+            0.0016837551777508961
+          ],
+          "buildCodes": [
+            null,
+            null
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 0.8348,
+          "warmIncludingIoMedianMs": 1.0562
+        },
+        "stack-4096": {
+          "passed": true,
+          "relativeL2": [
+            0.0038195408766241164,
+            0.0038195408766241164
+          ],
+          "buildCodes": [
+            null,
+            null
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 6.748,
+          "warmIncludingIoMedianMs": 6.9723
+        },
+        "stack-16384": {
+          "passed": true,
+          "relativeL2": [
+            0.0038176171723220097,
+            0.0038176171723220097
+          ],
+          "buildCodes": [
+            null,
+            null
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 23.7509,
+          "warmIncludingIoMedianMs": 25.2009
+        },
+        "dit-ffn-native-btc": {
+          "passed": false,
+          "relativeL2": [
+            0.056403798574400074,
+            0.056403798574400074
+          ],
+          "buildCodes": [
+            null,
+            null
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": false,
+          "warmForwardMedianMs": 53.7159,
+          "warmIncludingIoMedianMs": 54.1282
+        }
+      },
+      "cannNpuNchw": {
+        "dit-ffn-256": {
+          "passed": true,
+          "relativeL2": [
+            0.0019238949834349825,
+            0.0019238949834349825
+          ],
+          "buildCodes": [
+            0,
+            0
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 2.5162,
+          "warmIncludingIoMedianMs": 2.7048
+        },
+        "dit-block-r1": {
+          "passed": false,
+          "relativeL2": [
+            null,
+            null
+          ],
+          "buildCodes": [
+            1,
+            1
+          ],
+          "warmRuns": 0
+        },
+        "dit-block-r2": {
+          "passed": false,
+          "relativeL2": [
+            null,
+            null
+          ],
+          "buildCodes": [
+            1,
+            1
+          ],
+          "warmRuns": 0
+        },
+        "conv1-4096": {
+          "passed": true,
+          "relativeL2": [
+            0.00036031586974035867,
+            0.00036031586974035867
+          ],
+          "buildCodes": [
+            0,
+            0
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 0.8576,
+          "warmIncludingIoMedianMs": 0.9698
+        },
+        "stack-4096": {
+          "passed": true,
+          "relativeL2": [
+            0.0005773277744881537,
+            0.0005773277744881537
+          ],
+          "buildCodes": [
+            0,
+            0
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 2.1189,
+          "warmIncludingIoMedianMs": 2.2941
+        },
+        "stack-16384": {
+          "passed": true,
+          "relativeL2": [
+            0.0005771652018094544,
+            0.0005771652018094544
+          ],
+          "buildCodes": [
+            0,
+            0
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 7.7452,
+          "warmIncludingIoMedianMs": 8.517
+        }
+      },
+      "cannNpuWithBtcBridge": {
+        "dit-ffn-256": {
+          "passed": true,
+          "relativeL2": [
+            0.0019238949834351122,
+            0.0019238949834351122
+          ],
+          "buildCodes": [
+            0,
+            0
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 3.1926,
+          "warmIncludingIoMedianMs": 4.1017
+        },
+        "dit-block-r1": {
+          "passed": false,
+          "relativeL2": [
+            null,
+            null
+          ],
+          "buildCodes": [
+            1,
+            1
+          ],
+          "warmRuns": 0
+        },
+        "dit-block-r2": {
+          "passed": false,
+          "relativeL2": [
+            null,
+            null
+          ],
+          "buildCodes": [
+            1,
+            1
+          ],
+          "warmRuns": 0
+        },
+        "conv1-4096": {
+          "passed": true,
+          "relativeL2": [
+            0.00036031586974035867,
+            0.00036031586974035867
+          ],
+          "buildCodes": [
+            0,
+            0
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 0.9237,
+          "warmIncludingIoMedianMs": 1.0445
+        },
+        "stack-4096": {
+          "passed": true,
+          "relativeL2": [
+            0.0005773277744881537,
+            0.0005773277744881537
+          ],
+          "buildCodes": [
+            0,
+            0
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 2.0699,
+          "warmIncludingIoMedianMs": 2.2284
+        },
+        "stack-16384": {
+          "passed": true,
+          "relativeL2": [
+            0.0005771652018094544,
+            0.0005771652018094544
+          ],
+          "buildCodes": [
+            0,
+            0
+          ],
+          "warmRuns": 6,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 7.9214,
+          "warmIncludingIoMedianMs": 8.7587
+        }
+      },
+      "cannDeviceDefaultDiagnostic": {
+        "dit-ffn-256": {
+          "passed": true,
+          "relativeL2": [
+            0.0019238949834349825
+          ],
+          "buildCodes": [
+            0
+          ],
+          "warmRuns": 3,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 2.6297,
+          "warmIncludingIoMedianMs": 2.7837
+        },
+        "dit-block-r1": {
+          "passed": false,
+          "relativeL2": [
+            6.00246396449577
+          ],
+          "buildCodes": [
+            0
+          ],
+          "warmRuns": 3
+        },
+        "dit-block-r2": {
+          "passed": false,
+          "relativeL2": [
+            0.16817193684651907
+          ],
+          "buildCodes": [
+            0
+          ],
+          "warmRuns": 3
+        },
+        "conv1-4096": {
+          "passed": true,
+          "relativeL2": [
+            0.00036031586974035867
+          ],
+          "buildCodes": [
+            0
+          ],
+          "warmRuns": 3,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 1.0581,
+          "warmIncludingIoMedianMs": 1.2397
+        },
+        "stack-4096": {
+          "passed": true,
+          "relativeL2": [
+            0.0005773277744881537
+          ],
+          "buildCodes": [
+            0
+          ],
+          "warmRuns": 3,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 2.2403,
+          "warmIncludingIoMedianMs": 2.4166
+        },
+        "stack-16384": {
+          "passed": true,
+          "relativeL2": [
+            0.0005771652018094544
+          ],
+          "buildCodes": [
+            0
+          ],
+          "warmRuns": 3,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 8.0756,
+          "warmIncludingIoMedianMs": 8.8569
+        }
+      },
+      "cannCpu": {
+        "dit-ffn-256": {
+          "passed": true,
+          "relativeL2": [
+            0.0008511861531455625
+          ],
+          "buildCodes": [
+            0
+          ],
+          "warmRuns": 3,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 112.5644,
+          "warmIncludingIoMedianMs": 112.753
+        },
+        "dit-block-r1": {
+          "passed": true,
+          "relativeL2": [
+            0.00048540259091537995
+          ],
+          "buildCodes": [
+            0
+          ],
+          "warmRuns": 3,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 215.2938,
+          "warmIncludingIoMedianMs": 215.4977
+        },
+        "dit-block-r2": {
+          "passed": true,
+          "relativeL2": [
+            0.00048539830361630685
+          ],
+          "buildCodes": [
+            0
+          ],
+          "warmRuns": 3,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 200.5969,
+          "warmIncludingIoMedianMs": 200.7955
+        },
+        "conv1-4096": {
+          "passed": true,
+          "relativeL2": [
+            0.00020621426056611472
+          ],
+          "buildCodes": [
+            0
+          ],
+          "warmRuns": 3,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 4.0478,
+          "warmIncludingIoMedianMs": 4.178
+        },
+        "stack-4096": {
+          "passed": true,
+          "relativeL2": [
+            0.00037154385757025857
+          ],
+          "buildCodes": [
+            0
+          ],
+          "warmRuns": 3,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 16.3908,
+          "warmIncludingIoMedianMs": 16.5187
+        },
+        "stack-16384": {
+          "passed": true,
+          "relativeL2": [
+            0.00037183657104149096
+          ],
+          "buildCodes": [
+            0
+          ],
+          "warmRuns": 3,
+          "numericallyValidTiming": true,
+          "warmForwardMedianMs": 53.5019,
+          "warmIncludingIoMedianMs": 54.3066
+        }
+      }
+    },
+    "ffnPlacementControls": [
+      {
+        "configuration": "NPU",
+        "fallbackDisabledReadback": true,
+        "modelDeviceReadback": 0,
+        "npuGraphExecutorInitLogLines": 4,
+        "cpuGraphExecutorRunLogLines": 0,
+        "relativeL2": 0.0019238949834349825,
+        "warmForwardMedianMs": 2.5342
+      },
+      {
+        "configuration": "CPU",
+        "fallbackDisabledReadback": true,
+        "modelDeviceReadback": 1,
+        "npuGraphExecutorInitLogLines": 0,
+        "cpuGraphExecutorRunLogLines": 4,
+        "relativeL2": 0.0008511861531455625,
+        "warmForwardMedianMs": 114.6147
+      },
+      {
+        "configuration": "NPU",
+        "fallbackDisabledReadback": true,
+        "modelDeviceReadback": 0,
+        "npuGraphExecutorInitLogLines": 4,
+        "cpuGraphExecutorRunLogLines": 0,
+        "relativeL2": 0.0019238949834349825,
+        "warmForwardMedianMs": 3.143
+      }
+    ]
+  },
   "kirinDitProfiling20261202": {
     "date": "2026-12-02",
     "deviceModel": "CMM-AL00",

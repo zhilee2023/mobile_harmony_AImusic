@@ -65,16 +65,17 @@ struct Resources {
 }
 int main(int argc,char** argv){
     if(argc<3||argc>6)return 2;
-    bool profiling=false,withBridge=false,tune=false,deviceDefault=false;
+    bool profiling=false,withBridge=false,tune=false,deviceDefault=false,modelCpu=false;
     for(int i=3;i<argc;++i){
         std::string flag=argv[i];
         if(flag=="--profile")profiling=true;
         else if(flag=="--bridge")withBridge=true;
         else if(flag=="--auto-tune")tune=true;
         else if(flag=="--device-default")deviceDefault=true;
+        else if(flag=="--model-cpu")modelCpu=true;
         else return 2;
     }
-    if(tune&&deviceDefault)return 2;
+    if(int(tune)+int(deviceDefault)+int(modelCpu)>1)return 2;
     std::string dir=argv[1],sink=argv[2];Json report={{"success",false},{"scope","Manifest-defined CANN benchmark subgraphs"},{"processId",getpid()},{"profilingRequested",profiling},
         {"autoTuningRequested",tune},{"cases",Json::array()},{"hardwareKernelTraceCollected",false},{"cpuSequenceLayoutBridgeTimed",withBridge}};
     Samples samples;auto save=[&]{samples.sample();report["sampledPeakRssMiB"]=samples.peak.load()/1024.;report["memoryScope"]="Process RSS,20ms plus stage checkpoints; NPU private workspace not measured";std::ofstream(sink)<<report.dump(2);};
@@ -96,6 +97,9 @@ int main(int argc,char** argv){
         require(api.OH_NNDevice_GetAllDevicesID(&devices,&count)==0,"Enumerating NN devices failed");size_t device=0;bool found=false;
         for(uint32_t i=0;i<count;++i){const char* name=nullptr;api.OH_NNDevice_GetName(devices[i],&name);if(name)report["devices"].push_back(name);if(name&&std::string(name)=="HIAI_F"){device=devices[i];found=true;}}
         require(found,"CANN HIAI_F not registered");
+        auto getFallback=reinterpret_cast<decltype(&HMS_HiAIOptions_GetFallbackMode)>(dlsym(api.hiai,"HMS_HiAIOptions_GetFallbackMode"));
+        auto getOrder=reinterpret_cast<decltype(&HMS_HiAIOptions_GetModelDeviceOrder)>(dlsym(api.hiai,"HMS_HiAIOptions_GetModelDeviceOrder"));
+        auto getCount=reinterpret_cast<decltype(&HMS_HiAIOptions_GetModelDeviceCount)>(dlsym(api.hiai,"HMS_HiAIOptions_GetModelDeviceCount"));
         for(const auto& item:manifest["cases"]){
             Json row={{"id",item["id"]},{"success",false},{"phase","reading"},{"runs",Json::array()}};
             auto checkpoint=[&]{Json active=report;active["activeCase"]=row;std::ofstream(sink)<<active.dump(2);};
@@ -111,10 +115,11 @@ int main(int argc,char** argv){
                 const std::string profileDir=dir+"/profile-"+item["id"].get<std::string>();
                 Resources owned(api);auto tick=Clock::now();owned.compilation=api.OH_NNCompilation_ConstructWithOfflineModelBuffer(buffer.data(),buffer.size());require(owned.compilation,"Offline constructor failed");
                 row["deviceOptionCode"]=int(api.OH_NNCompilation_SetDevice(owned.compilation,device));require(row["deviceOptionCode"]==0,"HIAI_F device bind rejected");
-                HiAI_ExecuteDevice npu=HIAI_EXECUTE_DEVICE_NPU;
-                const std::string placement=tune?"auto-tune":deviceDefault?"device-default":item["placement"].get<std::string>();
-                if(placement=="model")row["placementCode"]=int(api.HMS_HiAIOptions_SetModelDeviceOrder(owned.compilation,&npu,1));
-                else if(placement=="operators"){require(!operatorNames.empty(),"Empty operator placement policy");Json codes=Json::array();for(const auto& name:operatorNames)codes.push_back(int(api.HMS_HiAIOptions_SetOperatorDeviceOrder(owned.compilation,name.c_str(),&npu,1)));row["operatorPlacementCodes"]=codes;for(auto code:codes)require(code==0,"Operator device placement rejected");}
+                HiAI_ExecuteDevice requested=modelCpu?HIAI_EXECUTE_DEVICE_CPU:HIAI_EXECUTE_DEVICE_NPU;
+                const std::string placement=tune?"auto-tune":deviceDefault?"device-default":modelCpu?"model-cpu":item["placement"].get<std::string>();
+                const bool explicitModel=placement=="model"||modelCpu;
+                if(explicitModel)row["placementCode"]=int(api.HMS_HiAIOptions_SetModelDeviceOrder(owned.compilation,&requested,1));
+                else if(placement=="operators"){require(!operatorNames.empty(),"Empty operator placement policy");Json codes=Json::array();for(const auto& name:operatorNames)codes.push_back(int(api.HMS_HiAIOptions_SetOperatorDeviceOrder(owned.compilation,name.c_str(),&requested,1)));row["operatorPlacementCodes"]=codes;for(auto code:codes)require(code==0,"Operator device placement rejected");}
                 if(tune){
                     auto setMode=reinterpret_cast<decltype(&HMS_HiAIOptions_SetTuningMode)>(dlsym(api.hiai,"HMS_HiAIOptions_SetTuningMode"));
                     auto setCache=reinterpret_cast<decltype(&HMS_HiAIOptions_SetTuningCacheDir)>(dlsym(api.hiai,"HMS_HiAIOptions_SetTuningCacheDir"));
@@ -125,10 +130,22 @@ int main(int argc,char** argv){
                     row["tuningCacheCode"]=int(setCache(owned.compilation,cache.c_str()));
                     require(row["tuningModeCode"]==0&&row["tuningCacheCode"]==0,"Auxiliary tuning options rejected");
                 }else{
-                    require(placement=="model"||placement=="operators"||placement=="device-default","Unknown placement policy");
+                    require(explicitModel||placement=="operators"||placement=="device-default","Unknown placement policy");
                 }
-                if(placement=="model")require(row["placementCode"]==0,"Model device placement rejected");
+                if(explicitModel)require(row["placementCode"]==0,"Model device placement rejected");
                 row["placement"]=placement;row["fallbackOptionCode"]=int(api.HMS_HiAIOptions_SetFallbackMode(owned.compilation,HIAI_FALLBACK_DISABLED));require(row["fallbackOptionCode"]==0,"Disable fallback rejected");
+                if(getFallback){
+                    const auto fallback=getFallback(owned.compilation);
+                    row["fallbackModeReadback"]=int(fallback);
+                    require(fallback==HIAI_FALLBACK_DISABLED,"Fallback mode readback disagrees");
+                }
+                if(explicitModel&&getOrder&&getCount){
+                    const auto count=getCount(owned.compilation);
+                    row["modelDeviceCountReadback"]=count;
+                    const auto* order=count==1?getOrder(owned.compilation):nullptr;
+                    if(order)row["modelDeviceReadback"]=int(*order);
+                    require(order&&*order==requested,"Model device readback disagrees");
+                }
                 auto performance=reinterpret_cast<decltype(&OH_NNCompilation_SetPerformanceMode)>(dlsym(api.core,"OH_NNCompilation_SetPerformanceMode"));
                 if(!performance)performance=reinterpret_cast<decltype(performance)>(dlsym(api.hiai,"OH_NNCompilation_SetPerformanceMode"));require(performance,"Performance mode API missing");
                 row["performanceModeCode"]=int(performance(owned.compilation,OH_NN_PERFORMANCE_HIGH));require(row["performanceModeCode"]==0,"High performance request rejected");

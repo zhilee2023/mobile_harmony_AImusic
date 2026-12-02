@@ -46,6 +46,25 @@ Claude Code `deepseek-v4.1-flash` 复核了匿名诊断摘要。根据其建议�
 
 当前 LeVo 的 LLM 走 MNN CPU，已有独立 Prefill 和纯 Decode 计时。CANN LLM Engine 从 6.1.1(24) 提供 `GetPrefillTimeMs` 和 `GetDecodeTimeMs` 等阶段统计。当前没有已验收的 CANN LLM 模型包，因此没有这两个阶段的 NPU 实测或逐算子数据。 [现有 CPU 分阶段测量](STREAM_120S_TIMING.md) [CANN LLM Engine API](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/cannkit-llm-engine/)
 
+## 同图 MNN CPU 对照和设备确认
+
+0.6B 路线的 DiT FFN 和首个 block 均使用已训练的 **MNN W8/g64 权重展开**，共用同源 ONNX 常量、实测激活和 FP32 数值参考。MNN 由同一 ONNX 转换，使用 6 线程和 Memory Normal。CANN 用已有 OMG 编译的可移植 OM，权重转换请求 FP16。三张前述卷积图使用合成权重。测试设备保持亮屏，电池 30–31 °C。每条路径两次独立进程，每次一次首次推理和三次预热。
+
+| 图 | MNN CPU High | MNN CPU Low | CANN 指定 NPU | 相对最快合格 MNN |
+| --- | ---: | ---: | ---: | ---: |
+| DiT FFN，双 batch × 256 帧 | 106.05 ms | 54.13 ms，L2 5.64% | **4.10 ms** | **25.9 倍** |
+| 单层 K1，4096 位点 | 1.75 ms | 1.06 ms | 0.97 ms | 1.09 倍 |
+| K1–K7–K1，4096 位点 | 12.88 ms | 6.97 ms | 2.29 ms | 3.04 倍 |
+| K1–K7–K1，16384 位点 | 52.29 ms | 25.20 ms | 8.52 ms | 2.96 倍 |
+
+表中为六次预热的含输入输出处理中位数。FFN 用 MNN 的 BTC 接口和 CANN 含 BTC↔NCHW 转换的耗时，数值验收阈值为相对 L2 ≤ 1%。FFN 的 CANN 直接 NCHW 接口用时 2.71 ms，前向 2.52 ms。表中的 MNN 是同参数展开浮点对照。产品 W8 动态激活路径和整链 RTF 需要另测。
+
+相同 FFN OM 另做 NPU→CPU→NPU，设备列表回读分别为 NPU、CPU、NPU，三轮的 fallback 回读均为禁用。仅运行该 FFN，NPU 两轮日志各有 4 条 `npu_graph_executor_client` 初始化记录，均未看到 `CPUGraphExecutor` 执行记录。CPU 对照出现 4 条 CPU 执行记录，未看到 NPU 执行器初始化。两轮 NPU 纯前向中位数为 2.53、3.14 ms，CANN CPU 为 114.62 ms。设备日志和速度对照支持 FFN 走 NPU 图执行器。CPU 仍负责调用和 BTC 转换，逐算子硬件轨迹仍待采集。 [CANN Kit 设备与回退设置](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/cannkit-hiai-options-8h/)
+
+完整 block 两版 OM 在显式 NPU 配置下均于 Build 返回 1。MNN CPU High 的含拷贝中位数为 180.62、183.54 ms，相对 L2 均约 0.0060%。同一 OM 显式指定 CANN CPU 也能正确执行，相对 L2 约 0.0485%。默认设备策略输出的 L2 为 600.25%、16.82%，未通过。设备日志在 RoPE 周边的 Reshape、Squeeze 和 ExpandDims 上出现库兼容性告警，具体阻塞节点仍需用最小子图定位。真实权重已经用于这些对照。
+
+MNN 对照用官方转换器从同一 ONNX 生成 `.mnn`，保留 `manifest.json` 的输入、参考和形状字段，每个 CPU case 再加 `cpuModel` 指向对应 `.mnn`。在 HarmonyOS 工具链构建 `levo_stream_cpu_probe` 与 `levo_stream_npu_probe`。探针与数据传入同一测试目录并校验 SHA-256。运行 `levo_stream_cpu_probe FIXTURE_DIR REPORT high 6` 或 `low 6`。CANN 使用 `levo_stream_npu_probe FIXTURE_DIR REPORT`，BTC 入口加 `--bridge`，显式 CPU 控制组加 `--model-cpu`。
+
 ## 自动调优
 
 远程 ATC 将 ONNX 转成 OM 或指定 SoC 的 OMC。ATC 的算子调优选项以当前安装版本的 `atc --help` 和该 SoC 的支持范围为准。旧版昇腾 ATC 文档中的 `--auto_tune_mode=RL,GA` 有独立的硬件和版本要求。 [华为模型转换示例](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/cannkit-model-conversion-example/) [昇腾 ATC 调优参数](https://www.hiascend.com/document/detail/zh/canncommercial/5046/inferapplicationdev/atctool/atlasatc_16_0101.html)
