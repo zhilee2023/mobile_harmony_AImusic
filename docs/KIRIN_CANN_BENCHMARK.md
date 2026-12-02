@@ -95,7 +95,39 @@ MNN 对照用官方转换器从同一 ONNX 生成 `.mnn`，保留 `manifest.json
 
 纯 Decode 从 forward 调用计至 logits 同步完成，排除采样、条件查表和 DiT/VAE 等待。采样和条件查表分别占 1.68 s 和 0.20 s，已计入 LLM 总时。首块 WAV 写盘 17.99 s。四个 WAV 校验为 48 kHz 双声道、连续 1,440,000 个采样帧，750 个音乐 token。进程采样 RSS 峰值 2098.87 MiB，最低系统可用内存 3257 MiB，电池 31→33 °C，前后亮屏且息屏计数不变。
 
-签名 App 的自动启动尝试未进入生成。本轮使用真机 CLI 测量生成至 WAV，播放和界面延迟未计入。CANN 方仍只有独立 FFN 和合成卷积通过，整链与 LLM Prefill/Decode 的 NPU 耗时待整图验收。Claude Code `deepseek-v4.1-flash` 对计时口径做了独立复核。
+签名 App 的自动启动尝试未进入生成。本轮使用真机 CLI 测量 CPU 生成至 WAV，播放和界面延迟未计入。整链与 LLM Prefill/Decode 的 NPU 耗时待整图验收。Claude Code `deepseek-v4.1-flash` 对计时口径做了独立复核。
+
+## 四维 DiT block Profiling 和调优复测
+
+2026-12-02，同一份已通过数值验收的四维 RoPE 首 block OM 与相同重放输入。普通 NPU 和默认设备对照均通过，三轮预热纯前向中位数为 238.56、238.31、237.11 ms。
+
+| 设置 | 真机结果 |
+| --- | --- |
+| 直接 `HIAI_OM_TYPE_PROFILING` | 显式 NPU、默认设备、短绝对路径和相对路径均是选项及 Build 返回 0，构造执行器失败。日志先报 `validate config string failed`，随后 `SendOmEventMsg` 失败。指定目录中无可用的逐算子轨迹 |
+| 手机端辅助 `AUTO` 调优 | 选项与缓存设置都返回 0，内部执行器确实完成过前向采样。随后 CANN 拒绝配置的 `.profiling/` 路径，Build 返回 1。短路径、相对路径与复用重试均失败 |
+| Attention 核心控制组 | 普通 NPU 2.04 ms。直接 profiling 与辅助调优分别复现执行器构造失败和 Build 失败 |
+
+自动调优内部的客户端采样曾在工作目录中生成 `.profiling_client/*.prof`。本机复核了一份 1120 字节的客户端文件。指定的输出目录与调优缓存均无有效产物，当前缺少可核对算子名称和单算子耗时的硬件轨迹。上述数据只涵盖命令行探针。 [CANN Kit 调优与诊断 API](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/cannkit-hiai-options-8h/)
+
+### LLM 独立测速
+
+`levo_stream_chain_profile ... llm` 使用真实 0.6B 音乐模型、W4 主体、W8 裁剪头、动态 A8、CPU High 4 线程和 seed 42。两次各生成 750 个音乐 token，含一次 513 位置 Prefill 和 749 次纯 Decode。采样、条件查表分开计时，本试验只运行 LLM。
+
+| 运行 | 加载 | Prefill | 纯 Decode | 峰值进程 RSS |
+| --- | ---: | ---: | ---: | ---: |
+| A | 694.71 ms | 1927.97 ms | 25.12 ms/token，39.80 token/s | 940.88 MiB |
+| B | 649.80 ms | 2152.10 ms | 26.51 ms/token，37.72 token/s | 916.38 MiB |
+
+两轮最终 KV 均为 1262 位置。按生成区间，首段纯 Decode 为 20.47–22.72 ms/token，末段为 29.88–29.95 ms/token。测试期间保持亮屏，电池温度 31→29 °C。
+
+另测等形状的单个 `1024→3072` 投影，模型为 1×1 Conv，使用同一组合成参数和 FP32 参考，比较含主机输入输出的预热中位数。
+
+| 投影输入 | CANN NPU | MNN CPU High，4 线程 | NPU 相对 L2 |
+| --- | ---: | ---: | ---: |
+| 513 个位置 | 1.68 ms | 24.24 ms | 0.0385% |
+| 1 个位置 | 0.64 ms | 0.26 ms | 0.0401% |
+
+两种投影普通运行通过，NPU 图执行器日志可见。开启 profiling 后均无法构造执行器。手机存在 CANN LLM Engine 库。项目 0.6B 现有包为 MNN，尚无可加载的 CANN LLM 音乐模型包。合成投影没有 KV、自回归循环或采样，整模型 NPU Prefill/Decode 尚无实测。 [CANN LLM Engine API](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/cannkit-llm-engine/)
 
 ## 自动调优
 

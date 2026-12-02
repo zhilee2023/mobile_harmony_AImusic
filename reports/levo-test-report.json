@@ -1,4 +1,282 @@
 {
+  "kirinNpuProfilingTuningLlmStages20261202": {
+    "date": "2026-12-02",
+    "soc": "Kirin9050",
+    "blockModeMatrix": {
+      "block-npu-control": {
+        "buildCode": 0,
+        "error": null,
+        "profilingOptionCode": null,
+        "tuningModeCode": null,
+        "tuningCacheCode": null,
+        "loadBuildSeconds": 0.338642031,
+        "relativeL2": 0.0009119449998138498,
+        "runs": 4,
+        "warmForwardMedianMs": 238.557813
+      },
+      "block-default-control-a": {
+        "buildCode": 0,
+        "error": null,
+        "profilingOptionCode": null,
+        "tuningModeCode": null,
+        "tuningCacheCode": null,
+        "loadBuildSeconds": 0.313621563,
+        "relativeL2": 0.0009119449998138498,
+        "runs": 4,
+        "warmForwardMedianMs": 238.304688
+      },
+      "block-default-control-b": {
+        "buildCode": 0,
+        "error": null,
+        "profilingOptionCode": null,
+        "tuningModeCode": null,
+        "tuningCacheCode": null,
+        "loadBuildSeconds": 0.385204688,
+        "relativeL2": 0.0009119449998138498,
+        "runs": 4,
+        "warmForwardMedianMs": 237.108438
+      },
+      "block-npu-profile": {
+        "buildCode": 0,
+        "error": "No executor",
+        "profilingOptionCode": 0,
+        "tuningModeCode": null,
+        "tuningCacheCode": null,
+        "loadBuildSeconds": 0.32333375,
+        "relativeL2": null,
+        "runs": 0
+      },
+      "block-default-profile": {
+        "buildCode": 0,
+        "error": "No executor",
+        "profilingOptionCode": 0,
+        "tuningModeCode": null,
+        "tuningCacheCode": null,
+        "loadBuildSeconds": 0.33812,
+        "relativeL2": null,
+        "runs": 0
+      },
+      "block-tune-cold": {
+        "buildCode": 1,
+        "error": "CANN offline model build rejected",
+        "profilingOptionCode": null,
+        "tuningModeCode": 0,
+        "tuningCacheCode": 0,
+        "loadBuildSeconds": 0.719510469,
+        "relativeL2": null,
+        "runs": 0
+      },
+      "block-tune-reuse": {
+        "buildCode": 1,
+        "error": "CANN offline model build rejected",
+        "profilingOptionCode": null,
+        "tuningModeCode": 0,
+        "tuningCacheCode": 0,
+        "loadBuildSeconds": 0.618228906,
+        "relativeL2": null,
+        "runs": 0
+      },
+      "attention-npu-control": {
+        "buildCode": 0,
+        "error": null,
+        "profilingOptionCode": null,
+        "tuningModeCode": null,
+        "tuningCacheCode": null,
+        "loadBuildSeconds": 0.357277343,
+        "relativeL2": 0.0012678168467871317,
+        "runs": 4,
+        "warmForwardMedianMs": 2.042969
+      },
+      "attention-npu-profile": {
+        "buildCode": 0,
+        "error": "No executor",
+        "profilingOptionCode": 0,
+        "tuningModeCode": null,
+        "tuningCacheCode": null,
+        "loadBuildSeconds": 0.353203906,
+        "relativeL2": null,
+        "runs": 0
+      },
+      "attention-tune-cold": {
+        "buildCode": 1,
+        "error": "CANN offline model build rejected",
+        "profilingOptionCode": null,
+        "tuningModeCode": 0,
+        "tuningCacheCode": 0,
+        "loadBuildSeconds": 0.407842656,
+        "relativeL2": null,
+        "runs": 0
+      },
+      "short-profile": {
+        "buildCode": 0,
+        "error": "No executor",
+        "profilingOptionCode": 0,
+        "tuningModeCode": null,
+        "tuningCacheCode": null,
+        "loadBuildSeconds": 0.345595469,
+        "relativeL2": null,
+        "runs": 0
+      },
+      "short-tune-cold": {
+        "buildCode": 1,
+        "error": "CANN offline model build rejected",
+        "profilingOptionCode": null,
+        "tuningModeCode": 0,
+        "tuningCacheCode": 0,
+        "loadBuildSeconds": 0.612951094,
+        "relativeL2": null,
+        "runs": 0
+      },
+      "short-tune-reuse": {
+        "buildCode": 1,
+        "error": "CANN offline model build rejected",
+        "profilingOptionCode": null,
+        "tuningModeCode": 0,
+        "tuningCacheCode": 0,
+        "loadBuildSeconds": 0.686437812,
+        "relativeL2": null,
+        "runs": 0
+      },
+      "relative-profile": {
+        "buildCode": 0,
+        "error": "No executor",
+        "profilingOptionCode": 0,
+        "tuningModeCode": null,
+        "tuningCacheCode": null,
+        "loadBuildSeconds": 0.381029219,
+        "relativeL2": null,
+        "runs": 0
+      },
+      "relative-tune": {
+        "buildCode": 1,
+        "error": "CANN offline model build rejected",
+        "profilingOptionCode": null,
+        "tuningModeCode": 0,
+        "tuningCacheCode": 0,
+        "loadBuildSeconds": 0.607117031,
+        "relativeL2": null,
+        "runs": 0
+      }
+    },
+    "usableOperatorTrace": false,
+    "usableTuningCache": false,
+    "auxiliaryClientTraceBytes": 1120,
+    "llmRuntime": "MNN CPU",
+    "llmRuns": [
+      {
+        "timing": {
+          "decodeForwards": 749,
+          "decodeMs": 18817.052667999982,
+          "decodeMsPerToken": 25.122900758344436,
+          "decodeTokensPerSecond": 39.8043207517689,
+          "loadMs": 694.706406,
+          "lookupMs": 11.88014500000001,
+          "prefillMs": 1927.966093,
+          "prefillPositions": 513,
+          "prefixMs": 13.891406,
+          "samplingMs": 1704.2849869999998,
+          "scope": "forward plus output synchronization; excludes sampling, condition lookup and downstream waits"
+        },
+        "decodeBlocks": [
+          {
+            "decodeForwards": 249,
+            "decodeMs": 5097.596410999998,
+            "kvFrom": 513,
+            "kvTo": 762,
+            "msPerToken": 20.47227474297188
+          },
+          {
+            "decodeForwards": 250,
+            "decodeMs": 6249.828443999991,
+            "kvFrom": 762,
+            "kvTo": 1012,
+            "msPerToken": 24.999313775999962
+          },
+          {
+            "decodeForwards": 250,
+            "decodeMs": 7469.627812999994,
+            "kvFrom": 1012,
+            "kvTo": 1262,
+            "msPerToken": 29.878511251999974
+          }
+        ],
+        "elapsedSeconds": 23.184376094,
+        "musicTokens": 750,
+        "kvPositions": 1262,
+        "rssPeakMiB": 940.8828125,
+        "precision": "high",
+        "threads": 4,
+        "dynamicOption": 2,
+        "seed": 42
+      },
+      {
+        "timing": {
+          "decodeForwards": 749,
+          "decodeMs": 19857.213733000015,
+          "decodeMsPerToken": 26.51163382242993,
+          "decodeTokensPerSecond": 37.71928982943175,
+          "loadMs": 649.802813,
+          "lookupMs": 7.3231480000000415,
+          "prefillMs": 2152.102344,
+          "prefillPositions": 513,
+          "prefixMs": 13.701094000000001,
+          "samplingMs": 1871.9009279999984,
+          "scope": "forward plus output synchronization; excludes sampling, condition lookup and downstream waits"
+        },
+        "decodeBlocks": [
+          {
+            "decodeForwards": 249,
+            "decodeMs": 5658.409367999999,
+            "kvFrom": 513,
+            "kvTo": 762,
+            "msPerToken": 22.724535614457825
+          },
+          {
+            "decodeForwards": 250,
+            "decodeMs": 6711.268746000011,
+            "kvFrom": 762,
+            "kvTo": 1012,
+            "msPerToken": 26.845074984000043
+          },
+          {
+            "decodeForwards": 250,
+            "decodeMs": 7487.535619000006,
+            "kvFrom": 1012,
+            "kvTo": 1262,
+            "msPerToken": 29.95014247600002
+          }
+        ],
+        "elapsedSeconds": 24.565754062,
+        "musicTokens": 750,
+        "kvPositions": 1262,
+        "rssPeakMiB": 916.3828125,
+        "precision": "high",
+        "threads": 4,
+        "dynamicOption": 2,
+        "seed": 42
+      }
+    ],
+    "projectionScope": "Synthetic weights, fixed shape 1024 to 3072 1x1 convolution, no KV or autoregressive model",
+    "projectionComparisons": {
+      "llm-proj-prefill": {
+        "npuRelativeL2": 0.00038483382842773934,
+        "mnnRelativeL2": 1.9464705903810274e-06,
+        "warmNpuForwardMs": 1.360938,
+        "warmNpuIncludingIoMs": 1.6757810000000002,
+        "warmMnnForwardMs": 23.575781,
+        "warmMnnIncludingIoMs": 24.239687999999997
+      },
+      "llm-proj-decode": {
+        "npuRelativeL2": 0.00040091398163560573,
+        "mnnRelativeL2": 5.845843443622884e-07,
+        "warmNpuForwardMs": 0.6382035,
+        "warmNpuIncludingIoMs": 0.6400785,
+        "warmMnnForwardMs": 0.2625,
+        "warmMnnIncludingIoMs": 0.26375
+      }
+    },
+    "fullCANNLlmMeasured": false
+  },
   "kirinDitRopeRank4Diagnosis20261202": {
     "date": "2026-12-02",
     "soc": "Kirin9050",
