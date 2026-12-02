@@ -394,7 +394,28 @@
       "placementEvidence": "HIAI_F, requested NPU for baseline with runtime fallback disabled. No per-op device trace.",
       "tuningFailure": "Profiling service could not initialize its output path, including after directory precreation."
     },
-    "memoryScope": "Process RSS; NPU private workspace unavailable"
+    "memoryScope": "Process RSS; NPU private workspace unavailable",
+    "fullPublicVae64": {
+      "audioSeconds": 2.56,
+      "buildCode": 1,
+      "inferenceRuns": 0,
+      "rtf": null,
+      "omBytes": 169005244,
+      "source": "Public decoder with synthetic latent"
+    },
+    "atc": {
+      "version": "9.2.2",
+      "soc": "Kirin9050",
+      "omcProduced": false,
+      "error": "EE1011 unsupported SoC",
+      "autoTune": "E10001 deprecated; use AOE",
+      "aoe": "Rejected Kirin9050 in this mode"
+    },
+    "skill": {
+      "path": "skills/kirin-cann-benchmark/SKILL.md",
+      "validated": true,
+      "claudeDryRun": true
+    }
   },
   "version": "0.1.7-original-entry-retained",
   "student": {
