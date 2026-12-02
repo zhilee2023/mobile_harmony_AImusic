@@ -16,6 +16,20 @@ CMM-AL00，设备报告 Kirin9050，CANN Kit 版本为 111.636.120.010。远程 
 
 另外验证了公开 VAE 的完整解码图。输入为 `[1,64,64]`，输出为代表 2.56 秒双声道 PCM 的 `[1,2,122880]`。旧 OMG 在远程 **2.80 秒**生成 **161.18 MiB** 的可移植 OM，传入手机后核验哈希。HIAI_F 接受 High、禁回退和 NPU 请求，但 Build 返回 **1**，未进入 RunSync。没有整 VAE 的时延或 RTF。此试验使用公开解码器与合成 latent。
 
+### 三张已通过子图的复测
+
+2026-12-02 复用同一批 SHA-256 核验过的 ONNX、OM 和 FP32 测试输入。顺序为正序、反序、正序，每次启动独立进程。每张图共 3 次 Build、3 次首次推理和 9 次预热推理，模型均通过 1% 相对 L2 验收。设备型号、CANN Kit、NPU 请求和禁回退配置沿用首轮设置。运行前后均为亮屏。
+
+| 子图 | OM 大小 | 首次 RunSync 中位 | 预热 RunSync 中位［范围］ | 预热含拷贝中位 | 最大相对 L2 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 单层 K1，4096 | 34,132 B | 1.91 ms | 1.11 ms［0.74–2.01］ | 1.25 ms | 0.0360% |
+| K1–K7–K1，4096 | 297,768 B | 4.03 ms | 2.06 ms［2.02–2.81］ | 2.27 ms | 0.0577% |
+| K1–K7–K1，16384 | 297,782 B | 9.00 ms | 8.71 ms［7.23–10.00］ | 9.51 ms | 0.0577% |
+
+探针进程三次中最大采样 RSS 为 **154.48 MiB**。首次推理时长单列，且处在 Build 之后。运行时逐算子执行位置和 NPU 私有内存未采集。
+
+权重格式做了字节核验。源 ONNX 在文件内嵌 **FP32** 卷积权重。OMG 输出为可移植 **`.om`（IMOD 容器）**，三个产物内均找到了源权重按 IEEE FP16 转换后的完整字节序列，覆盖三个图中的 7 个卷积权重张量。输入和输出描述符均为 **FP32**，独立测试输入和 CPU 参考为裸 `.f32`。这些证据确认 OM 的权重存储精度。设备内部累加精度需用另外的硬件或编译报告验证。
+
 ## 自动调优
 
 远程 ATC 将 ONNX 转成 OM 或指定 SoC 的 OMC。ATC 的算子调优选项以当前安装版本的 `atc --help` 和该 SoC 的支持范围为准。旧版昇腾 ATC 文档中的 `--auto_tune_mode=RL,GA` 有独立的硬件和版本要求。 [华为模型转换示例](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/cannkit-model-conversion-example/) [昇腾 ATC 调优参数](https://www.hiascend.com/document/detail/zh/canncommercial/5046/inferapplicationdev/atctool/atlasatc_16_0101.html)

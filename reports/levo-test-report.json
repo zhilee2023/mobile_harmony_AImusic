@@ -1,4 +1,149 @@
 {
+  "kirinCannBenchmarkRepeat20261202": {
+    "device": "CMM-AL00",
+    "soc": "Kirin9050",
+    "cannKit": "111.636.120.010",
+    "cases": [
+      {
+        "id": "conv1-4096",
+        "shape": [
+          1,
+          128,
+          1,
+          4096
+        ],
+        "modelBytes": 34132,
+        "modelSha256": "1d696d2b859e8fb61d7c4d27e5a51579c0e1f418cb283b2397fbe55ac0854f68",
+        "sourceOnnxSha256": "ea398455e2ee95c92bae3f37513e009c2afb6c043512b76d89d15aae825cd62c",
+        "onnxWeightType": "FP32",
+        "verifiedOmWeightType": "FP16",
+        "omWeightPayloads": [
+          {
+            "name": "weight0",
+            "elements": 16384,
+            "fp16PayloadBytes": 32768,
+            "fp16Offset": 1364
+          }
+        ],
+        "buildCount": 3,
+        "warmCount": 9,
+        "firstRunSyncMedianMs": 1.905782,
+        "warmRunSyncMedianMs": 1.105781,
+        "warmWithCopiesMedianMs": 1.253905,
+        "warmInputMedianMs": 0.075313,
+        "warmOutputMedianMs": 0.068125,
+        "warmRunSyncRangeMs": [
+          0.743125,
+          2.012812
+        ],
+        "maxRelativeL2Percent": 0.0360316
+      },
+      {
+        "id": "stack-4096",
+        "shape": [
+          1,
+          128,
+          1,
+          4096
+        ],
+        "modelBytes": 297768,
+        "modelSha256": "d3ed5b4e90df902ea3a171c31b06e03bfec6d6bb33fdb9c2c880002fc2de88e7",
+        "sourceOnnxSha256": "bb102f6fdbd501f741b78f445fb6db24df0ca5286d80b27a0b53541c3894b5dd",
+        "onnxWeightType": "FP32",
+        "verifiedOmWeightType": "FP16",
+        "omWeightPayloads": [
+          {
+            "name": "weight0",
+            "elements": 16384,
+            "fp16PayloadBytes": 32768,
+            "fp16Offset": 265000
+          },
+          {
+            "name": "weight1",
+            "elements": 114688,
+            "fp16PayloadBytes": 229376,
+            "fp16Offset": 35624
+          },
+          {
+            "name": "weight2",
+            "elements": 16384,
+            "fp16PayloadBytes": 32768,
+            "fp16Offset": 2856
+          }
+        ],
+        "buildCount": 3,
+        "warmCount": 9,
+        "firstRunSyncMedianMs": 4.033907,
+        "warmRunSyncMedianMs": 2.060469,
+        "warmWithCopiesMedianMs": 2.267813,
+        "warmInputMedianMs": 0.071406,
+        "warmOutputMedianMs": 0.064687,
+        "warmRunSyncRangeMs": [
+          2.022969,
+          2.813437
+        ],
+        "maxRelativeL2Percent": 0.0577328
+      },
+      {
+        "id": "stack-16384",
+        "shape": [
+          1,
+          128,
+          1,
+          16384
+        ],
+        "modelBytes": 297782,
+        "modelSha256": "2ae9b04b66c8014a5e1a6d2ff6c74890155ec375534ee126cd667221c37e97a7",
+        "sourceOnnxSha256": "eba5842d97e14b06f4c00793fa532584c57ea666c162f3d54e116448cd39a42e",
+        "onnxWeightType": "FP32",
+        "verifiedOmWeightType": "FP16",
+        "omWeightPayloads": [
+          {
+            "name": "weight0",
+            "elements": 16384,
+            "fp16PayloadBytes": 32768,
+            "fp16Offset": 265014
+          },
+          {
+            "name": "weight1",
+            "elements": 114688,
+            "fp16PayloadBytes": 229376,
+            "fp16Offset": 35638
+          },
+          {
+            "name": "weight2",
+            "elements": 16384,
+            "fp16PayloadBytes": 32768,
+            "fp16Offset": 2870
+          }
+        ],
+        "buildCount": 3,
+        "warmCount": 9,
+        "firstRunSyncMedianMs": 9.00125,
+        "warmRunSyncMedianMs": 8.712969,
+        "warmWithCopiesMedianMs": 9.51,
+        "warmInputMedianMs": 0.377657,
+        "warmOutputMedianMs": 0.389375,
+        "warmRunSyncRangeMs": [
+          7.229687,
+          10.003594
+        ],
+        "maxRelativeL2Percent": 0.0577165
+      }
+    ],
+    "scope": "Synthetic VAE-style Conv subgraphs; HIAI_F NPU requested and runtime fallback disabled",
+    "operatorPlacementTrace": false,
+    "processPeakRssMiB": 154.484375,
+    "probeSha256": "b5bb5d1f327f4f8f71fa125e8f4b0807dab78c6d91bc46a91eb790ef79f41397",
+    "omContainer": "portable OM (IMOD), DDK-tools-next-6.1.1.0 OMG",
+    "interface": "FP32 input and output, CPU reference FP32",
+    "order": [
+      "forward-a",
+      "reverse",
+      "forward-b"
+    ],
+    "screenAwakeAtSessionBoundaries": true
+  },
   "kirinCannBenchmark20261202": {
     "deviceModel": "CMM-AL00",
     "soc": "Kirin9050",
