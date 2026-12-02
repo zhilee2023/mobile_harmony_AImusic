@@ -30,6 +30,22 @@ CMM-AL00，设备报告 Kirin9050，CANN Kit 版本为 111.636.120.010。远程 
 
 权重格式做了字节核验。源 ONNX 在文件内嵌 **FP32** 卷积权重。OMG 输出为可移植 **`.om`（IMOD 容器）**，三个产物内均找到了源权重按 IEEE FP16 转换后的完整字节序列，覆盖三个图中的 7 个卷积权重张量。输入和输出描述符均为 **FP32**，独立测试输入和 CPU 参考为裸 `.f32`。这些证据确认 OM 的权重存储精度。设备内部累加精度需用另外的硬件或编译报告验证。
 
+## DiT 与 LLM Profiling
+
+2026-12-02 在同台 Kirin9050 上，用相同 OM 和 FP32 输入比较普通加载与 `HIAI_OM_TYPE_PROFILING`。探针绑定 HIAI_F、启用 High、禁用运行时 fallback。显式 NPU 请求下，DiT 做两次独立对照。另测一次默认设备策略。 [CANN Kit Profiling API](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/cannkit-hiai-options-8h/)
+
+| 图 | 显式 NPU，普通加载 | 默认设备策略，普通加载 | 开启 Profiling |
+| --- | --- | --- | --- |
+| 0.6B 路线的 DiT FFN，双 batch、256 帧 | 两次通过。首次 RunSync 4.03、4.44 ms，预热中位 3.48、4.65 ms，L2 0.1924% | 通过，预热中位 2.49 ms，L2 0.1924% | 两种策略均返回选项 0、Build 0，构造执行器失败 |
+| DiT 单个 Transformer block，输出 256 帧 | 两次 Build 均返回 1 | Build 和 RunSync 通过，相对 L2 约 600.25%，数值验收失败 | 显式 NPU 时 Build 返回 1，默认策略 Build 返回 0 后构造执行器失败 |
+| 合成单层 K1，4096 位点 | 通过，预热中位 0.91 ms，L2 0.0360% | — | 选项 0、Build 0，构造执行器失败 |
+
+DiT FFN 用的是展开 W8 源权重的转换路径，数值参考是该路径的 FP32 部署前输出。完整 block 的默认设备策略结果已剔除出有效耗时汇总，输出不合格的原因待定位。三组 profiling 目录共找到 **0 个文件**。目前的时间是主机侧 RunSync，不含输入输出拷贝。逐算子执行位置、设备周期及失败根因未验证。签名 App 中的诊断输出路径和服务身份仍待独立验证。
+
+Claude Code `deepseek-v4.1-flash` 复核了匿名诊断摘要。根据其建议补做了同一 OM 的开关复测、默认设备策略对照和单层 K1 控制组。逐算子 profiling 的验收要求保留能解析的设备轨迹，并将算子身份、设备及时间与本次 RunSync 对应。
+
+当前 LeVo 的 LLM 走 MNN CPU，已有独立 Prefill 和纯 Decode 计时。CANN LLM Engine 从 6.1.1(24) 提供 `GetPrefillTimeMs` 和 `GetDecodeTimeMs` 等阶段统计。当前没有已验收的 CANN LLM 模型包，因此没有这两个阶段的 NPU 实测或逐算子数据。 [现有 CPU 分阶段测量](STREAM_120S_TIMING.md) [CANN LLM Engine API](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/cannkit-llm-engine/)
+
 ## 自动调优
 
 远程 ATC 将 ONNX 转成 OM 或指定 SoC 的 OMC。ATC 的算子调优选项以当前安装版本的 `atc --help` 和该 SoC 的支持范围为准。旧版昇腾 ATC 文档中的 `--auto_tune_mode=RL,GA` 有独立的硬件和版本要求。 [华为模型转换示例](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/cannkit-model-conversion-example/) [昇腾 ATC 调优参数](https://www.hiascend.com/document/detail/zh/canncommercial/5046/inferapplicationdev/atctool/atlasatc_16_0101.html)

@@ -1,4 +1,195 @@
 {
+  "kirinDitProfiling20261202": {
+    "date": "2026-12-02",
+    "deviceModel": "CMM-AL00",
+    "soc": "Kirin9050",
+    "cannVersion": "111.636.120.010",
+    "runtime": "HIAI_F",
+    "fallbackDisabled": true,
+    "profilingOutputFileCount": 0,
+    "hardwareKernelTraceCollected": false,
+    "timingScope": "RunSync wall time, excludes I/O copies",
+    "llmProfiling": {
+      "currentRuntime": "MNN CPU",
+      "cannNpuPrefillDecodeMeasured": false
+    },
+    "claudeReview": {
+      "confirmedModel": "deepseek-v4.1-flash",
+      "executedControls": [
+        "same-model A/B repeat",
+        "default device policy",
+        "known-good single K1"
+      ]
+    },
+    "runs": {
+      "control": [
+        {
+          "case": "dit-ffn-256",
+          "placement": "model",
+          "buildCode": 0,
+          "profilingOptionCode": null,
+          "runCount": 4,
+          "passed": true,
+          "relativeL2": 0.0019238949834349825,
+          "firstRunSyncMs": 4.0322,
+          "warmRunSyncMedianMs": 3.4806,
+          "warmRunSyncRangeMs": [
+            2.5311,
+            3.5753
+          ]
+        },
+        {
+          "case": "dit-single-block-256",
+          "placement": "model",
+          "buildCode": 1,
+          "profilingOptionCode": null,
+          "runCount": 0,
+          "passed": false,
+          "error": "CANN offline model build rejected"
+        }
+      ],
+      "control-repeat": [
+        {
+          "case": "dit-ffn-256",
+          "placement": "model",
+          "buildCode": 0,
+          "profilingOptionCode": null,
+          "runCount": 4,
+          "passed": true,
+          "relativeL2": 0.0019238949834349825,
+          "firstRunSyncMs": 4.4356,
+          "warmRunSyncMedianMs": 4.6447,
+          "warmRunSyncRangeMs": [
+            4.2916,
+            5.1927
+          ]
+        },
+        {
+          "case": "dit-single-block-256",
+          "placement": "model",
+          "buildCode": 1,
+          "profilingOptionCode": null,
+          "runCount": 0,
+          "passed": false,
+          "error": "CANN offline model build rejected"
+        }
+      ],
+      "profile": [
+        {
+          "case": "dit-ffn-256",
+          "placement": "model",
+          "buildCode": 0,
+          "profilingOptionCode": 0,
+          "runCount": 0,
+          "passed": false,
+          "error": "No executor"
+        },
+        {
+          "case": "dit-single-block-256",
+          "placement": "model",
+          "buildCode": 1,
+          "profilingOptionCode": 0,
+          "runCount": 0,
+          "passed": false,
+          "error": "CANN offline model build rejected"
+        }
+      ],
+      "profile-repeat": [
+        {
+          "case": "dit-ffn-256",
+          "placement": "model",
+          "buildCode": 0,
+          "profilingOptionCode": 0,
+          "runCount": 0,
+          "passed": false,
+          "error": "No executor"
+        },
+        {
+          "case": "dit-single-block-256",
+          "placement": "model",
+          "buildCode": 1,
+          "profilingOptionCode": 0,
+          "runCount": 0,
+          "passed": false,
+          "error": "CANN offline model build rejected"
+        }
+      ],
+      "default-control": [
+        {
+          "case": "dit-ffn-256",
+          "placement": "device-default",
+          "buildCode": 0,
+          "profilingOptionCode": null,
+          "runCount": 4,
+          "passed": true,
+          "relativeL2": 0.0019238949834349825,
+          "firstRunSyncMs": 4.2966,
+          "warmRunSyncMedianMs": 2.4886,
+          "warmRunSyncRangeMs": [
+            2.4634,
+            2.5634
+          ]
+        },
+        {
+          "case": "dit-single-block-256",
+          "placement": "device-default",
+          "buildCode": 0,
+          "profilingOptionCode": null,
+          "runCount": 4,
+          "passed": false,
+          "relativeL2": 6.00246396449577
+        }
+      ],
+      "default-profile": [
+        {
+          "case": "dit-ffn-256",
+          "placement": "device-default",
+          "buildCode": 0,
+          "profilingOptionCode": 0,
+          "runCount": 0,
+          "passed": false,
+          "error": "No executor"
+        },
+        {
+          "case": "dit-single-block-256",
+          "placement": "device-default",
+          "buildCode": 0,
+          "profilingOptionCode": 0,
+          "runCount": 0,
+          "passed": false,
+          "error": "No executor"
+        }
+      ],
+      "minimal-control": [
+        {
+          "case": "synthetic-k1-4096",
+          "placement": "model",
+          "buildCode": 0,
+          "profilingOptionCode": null,
+          "runCount": 4,
+          "passed": true,
+          "relativeL2": 0.00036031586974035867,
+          "firstRunSyncMs": 2.9928,
+          "warmRunSyncMedianMs": 0.9062,
+          "warmRunSyncRangeMs": [
+            0.8136,
+            2.6208
+          ]
+        }
+      ],
+      "minimal-profile": [
+        {
+          "case": "synthetic-k1-4096",
+          "placement": "model",
+          "buildCode": 0,
+          "profilingOptionCode": 0,
+          "runCount": 0,
+          "passed": false,
+          "error": "No executor"
+        }
+      ]
+    }
+  },
   "kirinCannBenchmarkRepeat20261202": {
     "device": "CMM-AL00",
     "soc": "Kirin9050",
