@@ -1,4 +1,101 @@
 {
+  "kirinSmallMusic30CpuStages20261202": {
+    "date": "2026-12-02",
+    "soc": "Kirin9050",
+    "scope": "USB device native Stream Lab MNN CPU full generation through WAV; app launch did not enter generation; no playback timing",
+    "model": "LarkStudio 0.6B, W4 body, cropped W8 music head, dynamic A8, DiT W8 2 steps CFG 1.5, fused VAE W8",
+    "measuredRuns": 1,
+    "elapsedSeconds": 62.016138906,
+    "audioSeconds": 30.0,
+    "stageWallSeconds": {
+      "lm": 23.73251092900002,
+      "dit": 15.607690469,
+      "vae": 22.000263437,
+      "other": 0.6756740709999818,
+      "whole": 62.016138906
+    },
+    "stageRtf": {
+      "lm": 0.7910836976333341,
+      "dit": 0.5202563489666666,
+      "vae": 0.7333421145666666,
+      "other": 0.022522469033332725,
+      "whole": 2.0672046302
+    },
+    "llmTiming": {
+      "decodeForwards": 749,
+      "decodeMs": 19131.10312300002,
+      "decodeMsPerToken": 25.54219375567426,
+      "decodeTokensPerSecond": 39.15090495223605,
+      "loadMs": 708.161094,
+      "lookupMs": 196.15764600000142,
+      "prefillMs": 1973.366094,
+      "prefillPositions": 513,
+      "prefixMs": 28.956094,
+      "samplingMs": 1683.240769000001,
+      "scope": "forward plus output synchronization; excludes sampling, condition lookup and downstream waits"
+    },
+    "precisions": {
+      "dit": "high",
+      "llm": "high",
+      "projection": "high",
+      "vae": "low"
+    },
+    "seed": 42,
+    "threads": {
+      "dit": 6,
+      "lm": 4,
+      "vae": 6
+    },
+    "musicTokens": 750,
+    "finalKvPositions": 1262,
+    "resident": true,
+    "prefetch": false,
+    "wavVerified": {
+      "count": 4,
+      "sampleRate": 48000,
+      "channels": 2,
+      "totalFrames": 1440000
+    },
+    "firstWavSeconds": 17.991024063,
+    "minimumAvailableMiB": 3257.0,
+    "peakProcessRssMiB": 2098.87109375,
+    "stageProcessRssPeakMiB": {
+      "dit": 1838.8671875,
+      "llm": 2098.87109375,
+      "other": 1831.95703125,
+      "scope": "20ms sampled process RSS during each stage; includes all resident models",
+      "vae": 1833.296875
+    },
+    "batteryCStartEnd": [
+      31,
+      33
+    ],
+    "displayStayedAwake": true,
+    "forwardDetails": {
+      "dit.forward": {
+        "calls": 8,
+        "maximumSeconds": 2.002005,
+        "seconds": 14.460426250000001
+      },
+      "dit.setup": {
+        "calls": 1,
+        "maximumSeconds": 1.091061562,
+        "seconds": 1.091061562
+      },
+      "vae.forward": {
+        "calls": 4,
+        "maximumSeconds": 8.15935,
+        "seconds": 21.077432657
+      },
+      "vae.setup": {
+        "calls": 1,
+        "maximumSeconds": 0.894969531,
+        "seconds": 0.894969531
+      }
+    },
+    "npuFullChainMeasured": false,
+    "claudeReviewModel": "deepseek-v4.1-flash"
+  },
   "kirinCannMnnCpuAb20261202": {
     "date": "2026-12-02",
     "soc": "Kirin9050",

@@ -65,6 +65,22 @@ Claude Code `deepseek-v4.1-flash` 复核了匿名诊断摘要。根据其建议�
 
 MNN 对照用官方转换器从同一 ONNX 生成 `.mnn`，保留 `manifest.json` 的输入、参考和形状字段，每个 CPU case 再加 `cpuModel` 指向对应 `.mnn`。在 HarmonyOS 工具链构建 `levo_stream_cpu_probe` 与 `levo_stream_npu_probe`。探针与数据传入同一测试目录并校验 SHA-256。运行 `levo_stream_cpu_probe FIXTURE_DIR REPORT high 6` 或 `low 6`。CANN 使用 `levo_stream_npu_probe FIXTURE_DIR REPORT`，BTC 入口加 `--bridge`，显式 CPU 控制组加 `--model-cpu`。
 
+## 0.6B 整链真机基线
+
+同台 Kirin9050 单轮生成 30 秒，复用手机安装的 0.6B 模型、词表裁剪版音乐头、测试歌词和 MuQ 文本风格。原生 `levo_stream_chain_profile` 以 `baseline` 模式运行 App 共用的 Stream Lab 代码，关闭逐算子回调。固定 seed 42，抑制提前 EOS，三模型共驻且串行推理。LLM 为 MNN CPU High 4 线程、W4 主体、W8 音乐头和分组动态 A8。DiT 为 CPU High 6 线程、两步 Euler、CFG 1.5。VAE 为 CPU Low 6 线程，四窗共执行 144 次融合 Snake。
+
+| 阶段 | 总耗时 | 阶段 RTF | 细分 |
+| --- | ---: | ---: | --- |
+| LLM | 23.73 s | 0.791 | 加载 708.16 ms，Prefill 513 位置 **1973.37 ms**。纯 Decode 749 次共 19.13 s，**25.54 ms/token，39.15 token/s** |
+| DiT | 15.61 s | 0.520 | 初始化 1.09 s，8 次前向共 14.46 s |
+| 融合 VAE | 22.00 s | 0.733 | 初始化 0.89 s，4 次前向共 21.08 s |
+| 其他 | 0.68 s | 0.023 | 总墙钟时间减前三阶段 |
+| **整链** | **62.02 s** | **2.067** | 含首次模型初始化、音频写盘和结束清理 |
+
+纯 Decode 从 forward 调用计至 logits 同步完成，排除采样、条件查表和 DiT/VAE 等待。采样和条件查表分别占 1.68 s 和 0.20 s，已计入 LLM 总时。首块 WAV 写盘 17.99 s。四个 WAV 校验为 48 kHz 双声道、连续 1,440,000 个采样帧，750 个音乐 token。进程采样 RSS 峰值 2098.87 MiB，最低系统可用内存 3257 MiB，电池 31→33 °C，前后亮屏且息屏计数不变。
+
+签名 App 的自动启动尝试未进入生成。本轮使用真机 CLI 测量生成至 WAV，播放和界面延迟未计入。CANN 方仍只有独立 FFN 和合成卷积通过，整链与 LLM Prefill/Decode 的 NPU 耗时待整图验收。Claude Code `deepseek-v4.1-flash` 对计时口径做了独立复核。
+
 ## 自动调优
 
 远程 ATC 将 ONNX 转成 OM 或指定 SoC 的 OMC。ATC 的算子调优选项以当前安装版本的 `atc --help` 和该 SoC 的支持范围为准。旧版昇腾 ATC 文档中的 `--auto_tune_mode=RL,GA` 有独立的硬件和版本要求。 [华为模型转换示例](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/cannkit-model-conversion-example/) [昇腾 ATC 调优参数](https://www.hiascend.com/document/detail/zh/canncommercial/5046/inferapplicationdev/atctool/atlasatc_16_0101.html)
