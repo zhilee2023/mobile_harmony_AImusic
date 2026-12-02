@@ -129,6 +129,25 @@ MNN 对照用官方转换器从同一 ONNX 生成 `.mnn`，保留 `manifest.json
 
 两种投影普通运行通过，NPU 图执行器日志可见。开启 profiling 后均无法构造执行器。手机存在 CANN LLM Engine 库。项目 0.6B 现有包为 MNN，尚无可加载的 CANN LLM 音乐模型包。合成投影没有 KV、自回归循环或采样，整模型 NPU Prefill/Decode 尚无实测。 [CANN LLM Engine API](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/cannkit-llm-engine/)
 
+## DiT 单算子测量与数据流图
+
+从四维 RoPE 首 block 提取真实 `ffn_up`、`ffn_down`，每份 ONNX 只有一个 1×1 Conv。权重来自原图，输入和 FP32 参考用同一份真机重放数据经 ONNX Runtime 计算。OMG 编成便携 OM 后在 Kirin9050 上固定启用 NPU，回读确认禁用 fallback。设备日志对两份单算子图均记录了 NPU 执行器初始化。
+
+| 算子 | 输入与输出通道 | 预热前向中位数 | 含 I/O 中位数 | 相对 L2 |
+| --- | --- | ---: | ---: | ---: |
+| FFN Up | 1200→4800 | 2.05 ms | 2.68 ms | 0.0261% |
+| FFN Down | 4800→1200 | 3.11 ms | 4.38 ms | 0.0887% |
+
+两者均是双 batch × 256 帧的独立 OM。开启 profiling 后，显式 NPU 和默认设备策略均复现 `validate config string failed`，Build 返回 0 后执行器创建失败，指定目录中共 0 个 trace 文件。单算子时延来自主机 `RunSync` 墙钟，包含驱动开销。完整首 block 同轮复测为 238.71 ms，独立算子时延不能相加回填整图。
+
+`tools/build_dit_cann_execution_graph.py` 从源 ONNX 和同轮手机编译/前向结果导出 JSON 与 Graphviz DOT。源 DAG 含 **85 个算子、158 个张量**，逐边记录形状、逻辑字节数、生产者、消费者和拓扑活跃区间。按未融合的密集 FP32 图估算，激活活跃量峰值 34.72 MiB，出现在 QK 分数缩放附近。QK 和 Softmax 的输出各为 15.00 MiB，FFN 两组原始 FP32 权重各为 21.97 MiB。
+
+完整 block 日志列出 **24 个编译 kernel stub**，包括 `NCHW→NC1HWC0`、`NC1HWC0→NCHW` 和 Permute。QK、Softmax、PV 有按节点名对齐的 CANN task 描述。两个独立 FFN OM 分别出现带 `DN2NZ` 标记的不同 FP16 Conv kernel。编译产物中布局转换路径可见。临时 buffer 的物化、逐算子 Packing 字节与耗时、缓存命中与 DRAM 流量仍缺设备计数。编译日志里的 `kernelSize` 只记二进制代码大小。
+
+同一台设备可见 MindSpore Lite 和 Vulkan 系统库。MindSpore Lite 可通过 NNRT 使用同一 CANN 后端，并由上层选择 CPU/NPU 分区。这条路线适合比较模型转换和分区收益。现有 MNN 测试库未启用 Vulkan，可另构建 Vulkan 或 IREE Vulkan 路线做 GPU 对照。当前尚未测这些替代运行时的 DiT 速度。 [MindSpore Lite CPU/NNRT](https://developer.huawei.com/consumer/cn/doc/harmonyOS-guides/mindspore-lite-guidelines/) [MNN 后端](https://github.com/alibaba/MNN) [IREE 部署后端](https://iree.dev/guides/deployment-configurations/)
+
+当前手机已有 CANN Foundation 和 CANN LLM Engine 系统库。探针已经通过公开 NNRT/CANN API 加载 OM。本项目使用的 MNN 源树也有 HiAI 后端，源码会构图并生成 OM buffer。该后端依赖另外一套 HiAI 库，当前 MNN 构建使用 CPU。应用可在保留 MNN 的同时，通过已验证的 NNRT/CANN 接口调度指定 OM。若要在这条路径运行音乐 LLM，需要另行导出并验证可执行的 Prefill/Decode 图与 KV 读写契约。CANN LLM Engine 则需要它自己的模型和 executor/context 配置。 [离线模型接入](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/cannkit-integration-model/) [LLM Engine 接口](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/cannkit-llm-engine/)
+
 ## 自动调优
 
 远程 ATC 将 ONNX 转成 OM 或指定 SoC 的 OMC。ATC 的算子调优选项以当前安装版本的 `atc --help` 和该 SoC 的支持范围为准。旧版昇腾 ATC 文档中的 `--auto_tune_mode=RL,GA` 有独立的硬件和版本要求。 [华为模型转换示例](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/cannkit-model-conversion-example/) [昇腾 ATC 调优参数](https://www.hiascend.com/document/detail/zh/canncommercial/5046/inferapplicationdev/atctool/atlasatc_16_0101.html)

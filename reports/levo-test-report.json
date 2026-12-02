@@ -1,4 +1,134 @@
 {
+  "kirinDitSingleOperatorExecutionGraph20261202": {
+    "date": "2026-12-02",
+    "soc": "Kirin9050",
+    "scope": "Real first DiT block and single-Conv FFN projections at fixed CFG 256 frames",
+    "counts": {
+      "operators": 85,
+      "tensors": 158,
+      "sourceOpsByType": {
+        "Slice": 14,
+        "ReduceMean": 4,
+        "Sub": 4,
+        "Mul": 21,
+        "Add": 14,
+        "Sqrt": 2,
+        "Div": 2,
+        "Conv": 4,
+        "Reshape": 8,
+        "Transpose": 5,
+        "Concat": 2,
+        "MatMul": 2,
+        "Softmax": 1,
+        "Pow": 1,
+        "Tanh": 1
+      }
+    },
+    "denseSourceActivationPeakBytes": 36410880,
+    "logicalConstantBytes": 69223984,
+    "measurements": {
+      "block": {
+        "block-rank4": {
+          "id": "block-rank4",
+          "success": true,
+          "buildCode": 0,
+          "relativeL2": 0.0009119449998138498,
+          "warmRunSyncMedianMs": 238.705313,
+          "warmIncludingIoMedianMs": 239.62062600000002
+        }
+      },
+      "isolatedOperators": {
+        "ffn_up": {
+          "id": "dit-up",
+          "success": true,
+          "buildCode": 0,
+          "relativeL2": 0.000260591206703512,
+          "warmRunSyncMedianMs": 2.0464070000000003,
+          "warmIncludingIoMedianMs": 2.684063
+        },
+        "ffn_down": {
+          "id": "dit-down",
+          "success": true,
+          "buildCode": 0,
+          "relativeL2": 0.0008869553520911578,
+          "warmRunSyncMedianMs": 3.112187,
+          "warmIncludingIoMedianMs": 4.375313
+        }
+      },
+      "isolatedProfiling": {
+        "ffn_up": {
+          "id": "dit-up",
+          "success": false,
+          "buildCode": 0,
+          "error": "No executor"
+        },
+        "ffn_down": {
+          "id": "dit-down",
+          "success": false,
+          "buildCode": 0,
+          "error": "No executor"
+        }
+      }
+    },
+    "limits": {
+      "observedKernelTimings": null,
+      "observedPackingBytes": null,
+      "observedCacheTraffic": null,
+      "observedPhysicalAllocations": null,
+      "logicalLifetime": "Source graph topological order, dense allocation estimate without alias, tile, fusion or memory reuse",
+      "compiledEvidence": "Kernel catalog and task descriptors from Build; catalog entries lack a general one-to-one mapping to source nodes",
+      "isolatedTiming": "External RunSync of a one-operator OM including driver overhead; not a per-kernel time in the block"
+    },
+    "compiledKernelCatalogCount": 24,
+    "namedTasks": [
+      {
+        "node": "probability",
+        "type": "SoftmaxV2",
+        "kernelType": 0,
+        "blockDim": 4
+      },
+      {
+        "node": "pv",
+        "type": "BatchMatMulV2",
+        "kernelType": 0,
+        "blockDim": 1
+      },
+      {
+        "node": "qk",
+        "type": "BatchMatMulV2",
+        "kernelType": 0,
+        "blockDim": 1
+      }
+    ],
+    "compiledLayoutStubs": [
+      "executor_five2four_nc1hwc02nchw_small_hw_fp162fp16",
+      "executor_four2five_nchw2nc1hwc0_fp162fp16",
+      "executor_permute_multiple_row_loop_twobyte"
+    ],
+    "isolatedCompiledStubs": {
+      "ffn_up": [
+        {
+          "stub": "executor_conv_fp16_tiling2_cutCo_l0CutKN_fp16out_DN2NZ",
+          "compiledCodeBytes": 6284,
+          "family": "matrix_compute",
+          "layoutMarkers": [
+            "DN2NZ"
+          ]
+        }
+      ],
+      "ffn_down": [
+        {
+          "stub": "executor_conv_fp16_tiling7_cutHCiCo_l0CutKN_fp16out_filterL0_DN2NZ",
+          "compiledCodeBytes": 6064,
+          "family": "matrix_compute",
+          "layoutMarkers": [
+            "DN2NZ"
+          ]
+        }
+      ]
+    },
+    "singleOperatorTraceFiles": 0
+  },
   "kirinNpuProfilingTuningLlmStages20261202": {
     "date": "2026-12-02",
     "soc": "Kirin9050",
