@@ -64,10 +64,19 @@ struct Resources {
 };
 }
 int main(int argc,char** argv){
-    if(argc<3||argc>5)return 2;bool profiling=false,withBridge=false;
-    for(int i=3;i<argc;++i){std::string flag=argv[i];if(flag=="--profile")profiling=true;else if(flag=="--bridge")withBridge=true;else return 2;}
-    std::string dir=argv[1],sink=argv[2];Json report={{"success",false},{"scope","Portable OM captured DiT subgraph; manifest defines boundary, not full DiT or whole-chain RTF"},{"processId",getpid()},{"profilingRequested",profiling},
-        {"format","portable OM IR"},{"cases",Json::array()},{"hardwareKernelTraceCollected",false},{"cpuSequenceLayoutBridgeTimed",withBridge}};
+    if(argc<3||argc>6)return 2;
+    bool profiling=false,withBridge=false,tune=false,deviceDefault=false;
+    for(int i=3;i<argc;++i){
+        std::string flag=argv[i];
+        if(flag=="--profile")profiling=true;
+        else if(flag=="--bridge")withBridge=true;
+        else if(flag=="--auto-tune")tune=true;
+        else if(flag=="--device-default")deviceDefault=true;
+        else return 2;
+    }
+    if(tune&&deviceDefault)return 2;
+    std::string dir=argv[1],sink=argv[2];Json report={{"success",false},{"scope","Manifest-defined CANN benchmark subgraphs"},{"processId",getpid()},{"profilingRequested",profiling},
+        {"autoTuningRequested",tune},{"cases",Json::array()},{"hardwareKernelTraceCollected",false},{"cpuSequenceLayoutBridgeTimed",withBridge}};
     Samples samples;auto save=[&]{samples.sample();report["sampledPeakRssMiB"]=samples.peak.load()/1024.;report["memoryScope"]="Process RSS,20ms plus stage checkpoints; NPU private workspace not measured";std::ofstream(sink)<<report.dump(2);};
     try{
         if(withBridge){
@@ -79,7 +88,11 @@ int main(int argc,char** argv){
                 report["bridgeSelfTests"].push_back({{"rows",rows},{"cols",cols},{"exact",true}});
             }
         }
-        Json manifest;std::ifstream(dir+"/manifest.json")>>manifest;report["fixtureScope"]=manifest.at("scope");Api api;const size_t* devices=nullptr;uint32_t count=0;
+        Json manifest;std::ifstream(dir+"/manifest.json")>>manifest;report["fixtureScope"]=manifest.at("scope");
+        const auto format=manifest.value("format",std::string("om"));
+        require(format=="om"||format=="omc","Unsupported CANN model container");
+        report["format"]=format=="om"?"portable OM IR":"SoC-specific OMC";
+        Api api;const size_t* devices=nullptr;uint32_t count=0;
         require(api.OH_NNDevice_GetAllDevicesID(&devices,&count)==0,"Enumerating NN devices failed");size_t device=0;bool found=false;
         for(uint32_t i=0;i<count;++i){const char* name=nullptr;api.OH_NNDevice_GetName(devices[i],&name);if(name)report["devices"].push_back(name);if(name&&std::string(name)=="HIAI_F"){device=devices[i];found=true;}}
         require(found,"CANN HIAI_F not registered");
@@ -87,7 +100,7 @@ int main(int argc,char** argv){
             Json row={{"id",item["id"]},{"success",false},{"phase","reading"},{"runs",Json::array()}};
             auto checkpoint=[&]{Json active=report;active["activeCase"]=row;std::ofstream(sink)<<active.dump(2);};
             try{
-                auto buffer=read<unsigned char>(dir+"/"+item["model"].get<std::string>(),100*1024*1024);
+                auto buffer=read<unsigned char>(dir+"/"+item["model"].get<std::string>(),256*1024*1024);
                 auto x=read<float>(dir+"/"+item["input"].get<std::string>(),16*1024*1024),expected=read<float>(dir+"/"+item["reference"].get<std::string>(),16*1024*1024);
                 const int inputFrames=item.value("sequenceInputFrames",256),outputFrames=item.value("sequenceOutputFrames",256);
                 require(inputFrames>0&&inputFrames<=512&&inputFrames%4==0&&outputFrames>0&&outputFrames<=512&&outputFrames%4==0,"Unsupported sequence bridge sizes");
@@ -98,9 +111,22 @@ int main(int argc,char** argv){
                 const std::string profileDir=dir+"/profile-"+item["id"].get<std::string>();
                 Resources owned(api);auto tick=Clock::now();owned.compilation=api.OH_NNCompilation_ConstructWithOfflineModelBuffer(buffer.data(),buffer.size());require(owned.compilation,"Offline constructor failed");
                 row["deviceOptionCode"]=int(api.OH_NNCompilation_SetDevice(owned.compilation,device));require(row["deviceOptionCode"]==0,"HIAI_F device bind rejected");
-                HiAI_ExecuteDevice npu=HIAI_EXECUTE_DEVICE_NPU;const std::string placement=item["placement"];
+                HiAI_ExecuteDevice npu=HIAI_EXECUTE_DEVICE_NPU;
+                const std::string placement=tune?"auto-tune":deviceDefault?"device-default":item["placement"].get<std::string>();
                 if(placement=="model")row["placementCode"]=int(api.HMS_HiAIOptions_SetModelDeviceOrder(owned.compilation,&npu,1));
-                else {require(placement=="operators"&&!operatorNames.empty(),"Unknown/empty placement policy");Json codes=Json::array();for(const auto& name:operatorNames)codes.push_back(int(api.HMS_HiAIOptions_SetOperatorDeviceOrder(owned.compilation,name.c_str(),&npu,1)));row["operatorPlacementCodes"]=codes;for(auto code:codes)require(code==0,"Operator device placement rejected");}
+                else if(placement=="operators"){require(!operatorNames.empty(),"Empty operator placement policy");Json codes=Json::array();for(const auto& name:operatorNames)codes.push_back(int(api.HMS_HiAIOptions_SetOperatorDeviceOrder(owned.compilation,name.c_str(),&npu,1)));row["operatorPlacementCodes"]=codes;for(auto code:codes)require(code==0,"Operator device placement rejected");}
+                if(tune){
+                    auto setMode=reinterpret_cast<decltype(&HMS_HiAIOptions_SetTuningMode)>(dlsym(api.hiai,"HMS_HiAIOptions_SetTuningMode"));
+                    auto setCache=reinterpret_cast<decltype(&HMS_HiAIOptions_SetTuningCacheDir)>(dlsym(api.hiai,"HMS_HiAIOptions_SetTuningCacheDir"));
+                    require(setMode&&setCache,"CANN auxiliary tuning APIs unavailable");
+                    const auto cache=dir+"/tuning-"+item["id"].get<std::string>();
+                    std::filesystem::create_directories(cache+"/.profiling");
+                    row["tuningModeCode"]=int(setMode(owned.compilation,HIAI_TUNING_MODE_AUTO));
+                    row["tuningCacheCode"]=int(setCache(owned.compilation,cache.c_str()));
+                    require(row["tuningModeCode"]==0&&row["tuningCacheCode"]==0,"Auxiliary tuning options rejected");
+                }else{
+                    require(placement=="model"||placement=="operators"||placement=="device-default","Unknown placement policy");
+                }
                 if(placement=="model")require(row["placementCode"]==0,"Model device placement rejected");
                 row["placement"]=placement;row["fallbackOptionCode"]=int(api.HMS_HiAIOptions_SetFallbackMode(owned.compilation,HIAI_FALLBACK_DISABLED));require(row["fallbackOptionCode"]==0,"Disable fallback rejected");
                 auto performance=reinterpret_cast<decltype(&OH_NNCompilation_SetPerformanceMode)>(dlsym(api.core,"OH_NNCompilation_SetPerformanceMode"));
@@ -111,7 +137,7 @@ int main(int argc,char** argv){
                     auto enable=reinterpret_cast<decltype(&HMS_HiAIOptions_SetOmOptions)>(dlsym(api.hiai,"HMS_HiAIOptions_SetOmOptions"));require(enable,"Profiling API unavailable");
                     row["profilingOptionCode"]=int(enable(owned.compilation,HIAI_OM_TYPE_PROFILING,profileDir.c_str()));require(row["profilingOptionCode"]==0,"Profiling option rejected");
                 }
-                row["phase"]="building";checkpoint();row["buildCode"]=int(api.OH_NNCompilation_Build(owned.compilation));row["loadBuildSeconds"]=seconds(tick);require(row["buildCode"]==0,"Portable OM build rejected");
+                row["phase"]="building";checkpoint();row["buildCode"]=int(api.OH_NNCompilation_Build(owned.compilation));row["loadBuildSeconds"]=seconds(tick);require(row["buildCode"]==0,"CANN offline model build rejected");
                 owned.executor=api.OH_NNExecutor_Construct(owned.compilation);require(owned.executor,"No executor");size_t ni=0,no=0;api.OH_NNExecutor_GetInputCount(owned.executor,&ni);api.OH_NNExecutor_GetOutputCount(owned.executor,&no);require(ni==1&&no==1,"Unexpected IO count");
                 auto make=[&](bool output){auto d=output?api.OH_NNExecutor_CreateOutputTensorDesc(owned.executor,0):api.OH_NNExecutor_CreateInputTensorDesc(owned.executor,0);require(d,"No IO descriptor");owned.descriptions.push_back(d);OH_NN_DataType type=OH_NN_UNKNOWN;size_t bytes=0,rank=0;int32_t* shape=nullptr;api.OH_NNTensorDesc_GetDataType(d,&type);api.OH_NNTensorDesc_GetByteSize(d,&bytes);api.OH_NNTensorDesc_GetShape(d,&shape,&rank);
                     const auto wanted=item[output?"outputShape":"inputShape"].get<std::vector<int32_t>>();auto actual=std::vector<int32_t>(shape,shape+rank);auto nonUnit=[](std::vector<int32_t> a){a.erase(std::remove(a.begin(),a.end(),1),a.end());return a;};

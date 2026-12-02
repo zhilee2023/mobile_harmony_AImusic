@@ -1,4 +1,401 @@
 {
+  "kirinCannBenchmark20261202": {
+    "deviceModel": "CMM-AL00",
+    "soc": "Kirin9050",
+    "cannKitVersion": "111.636.120.010",
+    "syntheticBench": {
+      "scope": "VAE-style dense convolution subgraphs using seeded synthetic weights",
+      "conversion": {
+        "compiler": "omg",
+        "platform": null,
+        "target": "om",
+        "autoTuneMode": null,
+        "cases": [
+          {
+            "id": "conv1-4096",
+            "returnCode": 0,
+            "success": true,
+            "seconds": 1.2359833237715065,
+            "file": "conv1-4096.om",
+            "bytes": 34132,
+            "sha256": "1d696d2b859e8fb61d7c4d27e5a51579c0e1f418cb283b2397fbe55ac0854f68"
+          },
+          {
+            "id": "stack-4096",
+            "returnCode": 0,
+            "success": true,
+            "seconds": 0.11715084919705987,
+            "file": "stack-4096.om",
+            "bytes": 297768,
+            "sha256": "d3ed5b4e90df902ea3a171c31b06e03bfec6d6bb33fdb9c2c880002fc2de88e7"
+          },
+          {
+            "id": "stack-16384",
+            "returnCode": 0,
+            "success": true,
+            "seconds": 0.11671424098312855,
+            "file": "stack-16384.om",
+            "bytes": 297782,
+            "sha256": "2ae9b04b66c8014a5e1a6d2ff6c74890155ec375534ee126cd667221c37e97a7"
+          }
+        ]
+      },
+      "baseline": {
+        "processRssMiB": 140.84765625,
+        "cases": [
+          {
+            "id": "conv1-4096",
+            "success": true,
+            "buildCode": 0,
+            "relativeL2": 0.00036031586974035867,
+            "fallbackOptionCode": 0,
+            "buildMs": 663.1095310000001,
+            "firstRunSyncMs": 2.206875,
+            "warmRunSyncMs": 0.8025,
+            "warmInputMs": 0.06625,
+            "warmOutputMs": 0.055938,
+            "warmTotalMs": 0.9312490000000001
+          },
+          {
+            "id": "stack-4096",
+            "success": true,
+            "buildCode": 0,
+            "relativeL2": 0.0005773277744881537,
+            "fallbackOptionCode": 0,
+            "buildMs": 17.186563,
+            "firstRunSyncMs": 3.499219,
+            "warmRunSyncMs": 2.2729690000000002,
+            "warmInputMs": 0.07218799999999999,
+            "warmOutputMs": 0.069844,
+            "warmTotalMs": 2.414219
+          },
+          {
+            "id": "stack-16384",
+            "success": true,
+            "buildCode": 0,
+            "relativeL2": 0.0005771652018094544,
+            "fallbackOptionCode": 0,
+            "buildMs": 13.454687999999999,
+            "firstRunSyncMs": 8.113906,
+            "warmRunSyncMs": 7.906719,
+            "warmInputMs": 0.373906,
+            "warmOutputMs": 0.385156,
+            "warmTotalMs": 8.685781
+          }
+        ]
+      },
+      "controls": {
+        "control-a": {
+          "processRssMiB": 142.109375,
+          "cases": [
+            {
+              "id": "conv1-4096",
+              "success": true,
+              "buildCode": 0,
+              "relativeL2": 0.00036031586974035867,
+              "fallbackOptionCode": 0,
+              "buildMs": 346.54125000000005,
+              "firstRunSyncMs": 2.280625,
+              "warmRunSyncMs": 0.805781,
+              "warmInputMs": 0.054843,
+              "warmOutputMs": 0.049532,
+              "warmTotalMs": 0.907499
+            },
+            {
+              "id": "stack-4096",
+              "success": true,
+              "buildCode": 0,
+              "relativeL2": 0.0005773277744881537,
+              "fallbackOptionCode": 0,
+              "buildMs": 8.862813000000001,
+              "firstRunSyncMs": 4.199844000000001,
+              "warmRunSyncMs": 2.9998440000000004,
+              "warmInputMs": 0.111719,
+              "warmOutputMs": 0.09046900000000001,
+              "warmTotalMs": 3.1987500000000004
+            },
+            {
+              "id": "stack-16384",
+              "success": true,
+              "buildCode": 0,
+              "relativeL2": 0.0005771652018094544,
+              "fallbackOptionCode": 0,
+              "buildMs": 10.442813000000001,
+              "firstRunSyncMs": 7.843907000000001,
+              "warmRunSyncMs": 7.730625,
+              "warmInputMs": 0.35921899999999996,
+              "warmOutputMs": 0.34484400000000004,
+              "warmTotalMs": 8.427187
+            }
+          ]
+        },
+        "tuning-cold": {
+          "processRssMiB": 141.97265625,
+          "cases": [
+            {
+              "id": "conv1-4096",
+              "success": false,
+              "buildCode": 1,
+              "fallbackOptionCode": 0,
+              "tuningModeCode": 0,
+              "tuningCacheCode": 0,
+              "buildMs": 384.710312
+            },
+            {
+              "id": "stack-4096",
+              "success": false,
+              "buildCode": 1,
+              "fallbackOptionCode": 0,
+              "tuningModeCode": 0,
+              "tuningCacheCode": 0,
+              "buildMs": 40.20125
+            },
+            {
+              "id": "stack-16384",
+              "success": false,
+              "buildCode": 1,
+              "fallbackOptionCode": 0,
+              "tuningModeCode": 0,
+              "tuningCacheCode": 0,
+              "buildMs": 62.178125
+            }
+          ]
+        },
+        "tuning-reuse": {
+          "processRssMiB": 142.41796875,
+          "cases": [
+            {
+              "id": "conv1-4096",
+              "success": false,
+              "buildCode": 1,
+              "fallbackOptionCode": 0,
+              "tuningModeCode": 0,
+              "tuningCacheCode": 0,
+              "buildMs": 423.865312
+            },
+            {
+              "id": "stack-4096",
+              "success": false,
+              "buildCode": 1,
+              "fallbackOptionCode": 0,
+              "tuningModeCode": 0,
+              "tuningCacheCode": 0,
+              "buildMs": 54.814375
+            },
+            {
+              "id": "stack-16384",
+              "success": false,
+              "buildCode": 1,
+              "fallbackOptionCode": 0,
+              "tuningModeCode": 0,
+              "tuningCacheCode": 0,
+              "buildMs": 60.183907000000005
+            }
+          ]
+        },
+        "control-b": {
+          "processRssMiB": 142.046875,
+          "cases": [
+            {
+              "id": "conv1-4096",
+              "success": true,
+              "buildCode": 0,
+              "relativeL2": 0.00036031586974035867,
+              "fallbackOptionCode": 0,
+              "buildMs": 231.636875,
+              "firstRunSyncMs": 2.0065619999999997,
+              "warmRunSyncMs": 0.729688,
+              "warmInputMs": 0.062656,
+              "warmOutputMs": 0.059844,
+              "warmTotalMs": 0.854688
+            },
+            {
+              "id": "stack-4096",
+              "success": true,
+              "buildCode": 0,
+              "relativeL2": 0.0005773277744881537,
+              "fallbackOptionCode": 0,
+              "buildMs": 7.907031,
+              "firstRunSyncMs": 3.2492189999999996,
+              "warmRunSyncMs": 1.881719,
+              "warmInputMs": 0.0725,
+              "warmOutputMs": 0.089531,
+              "warmTotalMs": 2.091407
+            },
+            {
+              "id": "stack-16384",
+              "success": true,
+              "buildCode": 0,
+              "relativeL2": 0.0005771652018094544,
+              "fallbackOptionCode": 0,
+              "buildMs": 9.6175,
+              "firstRunSyncMs": 8.82375,
+              "warmRunSyncMs": 7.613438,
+              "warmInputMs": 0.38125000000000003,
+              "warmOutputMs": 0.340156,
+              "warmTotalMs": 8.342188
+            }
+          ]
+        },
+        "control-v2a": {
+          "processRssMiB": 141.98046875,
+          "cases": [
+            {
+              "id": "conv1-4096",
+              "success": true,
+              "buildCode": 0,
+              "relativeL2": 0.00036031586974035867,
+              "fallbackOptionCode": 0,
+              "buildMs": 316.35015599999997,
+              "firstRunSyncMs": 1.655781,
+              "warmRunSyncMs": 0.7392190000000001,
+              "warmInputMs": 0.052030999999999994,
+              "warmOutputMs": 0.047812999999999994,
+              "warmTotalMs": 0.845782
+            },
+            {
+              "id": "stack-4096",
+              "success": true,
+              "buildCode": 0,
+              "relativeL2": 0.0005773277744881537,
+              "fallbackOptionCode": 0,
+              "buildMs": 8.698125,
+              "firstRunSyncMs": 3.049375,
+              "warmRunSyncMs": 2.0574999999999997,
+              "warmInputMs": 0.103281,
+              "warmOutputMs": 0.095,
+              "warmTotalMs": 2.253125
+            },
+            {
+              "id": "stack-16384",
+              "success": true,
+              "buildCode": 0,
+              "relativeL2": 0.0005771652018094544,
+              "fallbackOptionCode": 0,
+              "buildMs": 10.28375,
+              "firstRunSyncMs": 7.417969,
+              "warmRunSyncMs": 7.826875,
+              "warmInputMs": 0.348125,
+              "warmOutputMs": 0.338125,
+              "warmTotalMs": 8.513125
+            }
+          ]
+        },
+        "tuning-v2-cold": {
+          "processRssMiB": 142.44921875,
+          "cases": [
+            {
+              "id": "conv1-4096",
+              "success": false,
+              "buildCode": 1,
+              "fallbackOptionCode": 0,
+              "tuningModeCode": 0,
+              "tuningCacheCode": 0,
+              "buildMs": 384.347188
+            },
+            {
+              "id": "stack-4096",
+              "success": false,
+              "buildCode": 1,
+              "fallbackOptionCode": 0,
+              "tuningModeCode": 0,
+              "tuningCacheCode": 0,
+              "buildMs": 39.344219
+            },
+            {
+              "id": "stack-16384",
+              "success": false,
+              "buildCode": 1,
+              "fallbackOptionCode": 0,
+              "tuningModeCode": 0,
+              "tuningCacheCode": 0,
+              "buildMs": 62.72984400000001
+            }
+          ]
+        },
+        "tuning-v2-reuse": {
+          "processRssMiB": 142.1171875,
+          "cases": [
+            {
+              "id": "conv1-4096",
+              "success": false,
+              "buildCode": 1,
+              "fallbackOptionCode": 0,
+              "tuningModeCode": 0,
+              "tuningCacheCode": 0,
+              "buildMs": 413.003281
+            },
+            {
+              "id": "stack-4096",
+              "success": false,
+              "buildCode": 1,
+              "fallbackOptionCode": 0,
+              "tuningModeCode": 0,
+              "tuningCacheCode": 0,
+              "buildMs": 54.265781
+            },
+            {
+              "id": "stack-16384",
+              "success": false,
+              "buildCode": 1,
+              "fallbackOptionCode": 0,
+              "tuningModeCode": 0,
+              "tuningCacheCode": 0,
+              "buildMs": 60.029063
+            }
+          ]
+        },
+        "control-v2b": {
+          "processRssMiB": 142.09375,
+          "cases": [
+            {
+              "id": "conv1-4096",
+              "success": true,
+              "buildCode": 0,
+              "relativeL2": 0.00036031586974035867,
+              "fallbackOptionCode": 0,
+              "buildMs": 361.38078099999996,
+              "firstRunSyncMs": 2.473906,
+              "warmRunSyncMs": 1.538906,
+              "warmInputMs": 0.1025,
+              "warmOutputMs": 0.089062,
+              "warmTotalMs": 1.729687
+            },
+            {
+              "id": "stack-4096",
+              "success": true,
+              "buildCode": 0,
+              "relativeL2": 0.0005773277744881537,
+              "fallbackOptionCode": 0,
+              "buildMs": 8.004063,
+              "firstRunSyncMs": 3.061875,
+              "warmRunSyncMs": 1.914062,
+              "warmInputMs": 0.076875,
+              "warmOutputMs": 0.092968,
+              "warmTotalMs": 2.0553120000000002
+            },
+            {
+              "id": "stack-16384",
+              "success": true,
+              "buildCode": 0,
+              "relativeL2": 0.0005771652018094544,
+              "fallbackOptionCode": 0,
+              "buildMs": 9.814062,
+              "firstRunSyncMs": 8.815469,
+              "warmRunSyncMs": 7.94375,
+              "warmInputMs": 0.359688,
+              "warmOutputMs": 0.34046899999999997,
+              "warmTotalMs": 8.633593999999999
+            }
+          ]
+        }
+      },
+      "screenAwake": true,
+      "placementEvidence": "HIAI_F, requested NPU for baseline with runtime fallback disabled. No per-op device trace.",
+      "tuningFailure": "Profiling service could not initialize its output path, including after directory precreation."
+    },
+    "memoryScope": "Process RSS; NPU private workspace unavailable"
+  },
   "version": "0.1.7-original-entry-retained",
   "student": {
     "actual_parameters": 629640192,
