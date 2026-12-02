@@ -1,4 +1,126 @@
 {
+  "kirinDitRopeRank4Diagnosis20261202": {
+    "date": "2026-12-02",
+    "soc": "Kirin9050",
+    "scope": "First real 0.6B-route DiT block, fixed CFG batch 2, 256-frame first full window",
+    "firstBlockingOperation": {
+      "node": "key_rotated",
+      "type": "Reshape",
+      "inputShape": [
+        2,
+        30,
+        256,
+        20,
+        2
+      ],
+      "outputShape": [
+        2,
+        30,
+        256,
+        40
+      ]
+    },
+    "affectedRelatedOperations": [
+      "Reshape",
+      "StridedSliceV2",
+      "Squeeze",
+      "ExpandDims"
+    ],
+    "rank4PairShape": [
+      60,
+      256,
+      20,
+      2
+    ],
+    "hostFullBlockRelativeL2": 0.0,
+    "hostStandaloneRopeBitExact": true,
+    "hardwareTraceCollected": false,
+    "compiledWith": "OMG portable OM, FP16 weights requested",
+    "cases": {
+      "block-r2": {
+        "buildCode": 1,
+        "modelDeviceReadback": 0,
+        "fallbackModeReadback": 1,
+        "success": false,
+        "relativeL2": null,
+        "cpuBtcNchwBridgeTimed": false,
+        "blockingNode": "key_rotated",
+        "npuGraphExecutorInitLogLines": 0,
+        "cpuGraphExecutionLogLines": 0
+      },
+      "rope-rank5-npu": {
+        "buildCode": 1,
+        "modelDeviceReadback": 0,
+        "fallbackModeReadback": 1,
+        "success": false,
+        "relativeL2": null,
+        "cpuBtcNchwBridgeTimed": false,
+        "blockingNode": "key_rotated",
+        "npuGraphExecutorInitLogLines": 0,
+        "cpuGraphExecutionLogLines": 0
+      },
+      "rope-rank4-npu": {
+        "buildCode": 0,
+        "modelDeviceReadback": 0,
+        "fallbackModeReadback": 1,
+        "success": true,
+        "relativeL2": 0.00039409063132768305,
+        "cpuBtcNchwBridgeTimed": false,
+        "npuGraphExecutorInitLogLines": 4,
+        "cpuGraphExecutionLogLines": 0,
+        "warmForwardMedianMs": 11.204844,
+        "warmIncludingIoMedianMs": 12.703126000000001
+      },
+      "attention-core-npu": {
+        "buildCode": 0,
+        "modelDeviceReadback": 0,
+        "fallbackModeReadback": 1,
+        "success": true,
+        "relativeL2": 0.0012678168467871317,
+        "cpuBtcNchwBridgeTimed": false,
+        "npuGraphExecutorInitLogLines": 4,
+        "cpuGraphExecutionLogLines": 0,
+        "warmForwardMedianMs": 2.593594,
+        "warmIncludingIoMedianMs": 3.1106249999999998
+      },
+      "block-rank4-npu": {
+        "buildCode": 0,
+        "modelDeviceReadback": 0,
+        "fallbackModeReadback": 1,
+        "success": true,
+        "relativeL2": 0.0009119449998138498,
+        "cpuBtcNchwBridgeTimed": false,
+        "npuGraphExecutorInitLogLines": 4,
+        "cpuGraphExecutionLogLines": 0,
+        "warmForwardMedianMs": 238.683438,
+        "warmIncludingIoMedianMs": 239.706563
+      },
+      "block-rank4-cpu": {
+        "buildCode": 0,
+        "modelDeviceReadback": 1,
+        "fallbackModeReadback": 1,
+        "success": true,
+        "relativeL2": 0.00048539830361630685,
+        "cpuBtcNchwBridgeTimed": false,
+        "npuGraphExecutorInitLogLines": 0,
+        "cpuGraphExecutionLogLines": 4,
+        "warmForwardMedianMs": 196.4325,
+        "warmIncludingIoMedianMs": 196.632188
+      },
+      "block-rank4-npu-bridge": {
+        "buildCode": 0,
+        "modelDeviceReadback": 0,
+        "fallbackModeReadback": 1,
+        "success": true,
+        "relativeL2": 0.0009119449998138325,
+        "cpuBtcNchwBridgeTimed": true,
+        "npuGraphExecutorInitLogLines": 4,
+        "cpuGraphExecutionLogLines": 0,
+        "warmForwardMedianMs": 237.85625,
+        "warmIncludingIoMedianMs": 239.93140599999998
+      }
+    }
+  },
   "kirinSmallMusic30CpuStages20261202": {
     "date": "2026-12-02",
     "soc": "Kirin9050",

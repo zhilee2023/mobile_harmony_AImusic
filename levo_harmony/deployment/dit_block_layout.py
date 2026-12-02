@@ -8,7 +8,7 @@ import hashlib
 import json
 
 
-def export_block(capture_dir, output):
+def export_block(capture_dir, output, *, rank4_rope=False):
     import numpy as np
     import onnx
     import onnxruntime as ort
@@ -69,18 +69,30 @@ def export_block(capture_dir, output):
     normalized = modulate(norm(hidden, 'ln1'), mods[0], mods[1], 'attention_input')
     qkv = conv(normalized, 'qkv', 3600, 1200, 'attention_qkv')
     cos = read(audit['ropeCos']['file'], (1, 1, 256, 20)); sin = read(audit['ropeSin']['file'], (1, 1, 256, 20))
+    if rank4_rope:
+        cos = cos.reshape(1, 256, 20, 1)
+        sin = sin.reshape(1, 256, 20, 1)
     const('cos', cos); const('sin', sin)
     def heads(value, name):
         return node('Transpose', [node('Reshape', [value, shape(name+'_shape', [2, 30, 40, 256])], name+'_reshape')], name, perm=[0, 1, 3, 2])
     def rotary(value, name):
-        pairs = node('Reshape', [value, shape(name+'_shape', [2, 30, 256, 20, 2])], name+'_pairs')
-        even = node('Squeeze', [slice_axis(pairs, 0, 1, 4, name+'_even'), shape(name+'_squeeze_axis', [4])], name+'_a')
-        odd = node('Squeeze', [slice_axis(pairs, 1, 2, 4, name+'_odd'), name+'_squeeze_axis'], name+'_b')
+        # Merge batch and heads so the pair tensor stays four-dimensional.
+        # Each one-wide slice broadcasts directly with the reshaped cos/sin.
+        pair_shape = [60, 256, 20, 2] if rank4_rope else [2, 30, 256, 20, 2]
+        pair_axis = len(pair_shape) - 1
+        pairs = node('Reshape', [value, shape(name+'_shape', pair_shape)], name+'_pairs')
+        if rank4_rope:
+            even = slice_axis(pairs, 0, 1, pair_axis, name+'_even')
+            odd = slice_axis(pairs, 1, 2, pair_axis, name+'_odd')
+        else:
+            even = node('Squeeze', [slice_axis(pairs, 0, 1, 4, name+'_even'), shape(name+'_squeeze_axis', [4])], name+'_a')
+            odd = node('Squeeze', [slice_axis(pairs, 1, 2, 4, name+'_odd'), name+'_squeeze_axis'], name+'_b')
         real = binary('Sub', binary('Mul', even, 'cos', name+'_ac'), binary('Mul', odd, 'sin', name+'_bs'), name+'_real')
         imag = binary('Add', binary('Mul', even, 'sin', name+'_as'), binary('Mul', odd, 'cos', name+'_bc'), name+'_imag')
-        a = node('Unsqueeze', [real, name+'_squeeze_axis'], name+'_real_pair')
-        b = node('Unsqueeze', [imag, name+'_squeeze_axis'], name+'_imag_pair')
-        stacked = node('Concat', [a, b], name+'_stack', axis=4)
+        if not rank4_rope:
+            real = node('Unsqueeze', [real, name+'_squeeze_axis'], name+'_real_pair')
+            imag = node('Unsqueeze', [imag, name+'_squeeze_axis'], name+'_imag_pair')
+        stacked = node('Concat', [real, imag], name+'_stack', axis=pair_axis)
         return node('Reshape', [stacked, shape(name+'_output_shape', [2, 30, 256, 40])], name)
     q = rotary(heads(slice_axis(qkv, 0, 1200, 1, 'query'), 'query_heads'), 'query_rotated')
     k = rotary(heads(slice_axis(qkv, 1200, 2400, 1, 'key'), 'key_heads'), 'key_rotated')
@@ -116,7 +128,7 @@ def export_block(capture_dir, output):
     report = {'scope': 'One complete real music DiT block incl Attention/RoPE/norm/residual/FFN; first all-valid window only; modulation precomputed outside boundary; not full22-layer DiT',
               'relativeL2VsMnnMemoryNormalBlock': error, 'mathBudget': 1e-4, 'success': error <= 1e-4,
               'source': 'Decoded current W8 parameters, real CFG branch inputs; no random weights',
-              'inputShape': [2,1200,1,264], 'outputShape': [2,1200,1,256], 'nodes': len(nodes),
+              'inputShape': [2,1200,1,264], 'outputShape': [2,1200,1,256], 'nodes': len(nodes), 'rank4Rope': rank4_rope,
               'onnxSha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'weightsSha256': hashlib.sha256((output/'weights.f32').read_bytes()).hexdigest()}
     (output/'validation.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
     if not report['success']: raise ValueError('Block reference did not pass original floating-path budget: '+str(error))

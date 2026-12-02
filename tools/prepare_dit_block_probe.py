@@ -10,5 +10,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--capture', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--rank4-rope', action='store_true', help='Keep RoPE pair intermediates at rank four')
     args = parser.parse_args()
-    print(json.dumps(export_block(args.capture, args.out), ensure_ascii=False))
+    print(json.dumps(export_block(args.capture, args.out, rank4_rope=args.rank4_rope), ensure_ascii=False))

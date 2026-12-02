@@ -65,6 +65,22 @@ Claude Code `deepseek-v4.1-flash` 复核了匿名诊断摘要。根据其建议�
 
 MNN 对照用官方转换器从同一 ONNX 生成 `.mnn`，保留 `manifest.json` 的输入、参考和形状字段，每个 CPU case 再加 `cpuModel` 指向对应 `.mnn`。在 HarmonyOS 工具链构建 `levo_stream_cpu_probe` 与 `levo_stream_npu_probe`。探针与数据传入同一测试目录并校验 SHA-256。运行 `levo_stream_cpu_probe FIXTURE_DIR REPORT high 6` 或 `low 6`。CANN 使用 `levo_stream_npu_probe FIXTURE_DIR REPORT`，BTC 入口加 `--bridge`，显式 CPU 控制组加 `--model-cpu`。
 
+### 完整 block 的 RoPE 构建定位
+
+单独重跑原始 R2 OM，Kirin9050 的 `BeforeCompile` 在兼容性检查阶段退出。显式设备为 NPU，fallback 设为禁用。最终节点日志为 `BindSpecificCl: op key_rotated device type 0 is not supported in chkResult`。`key_rotated` 是 K 分支最后的 Reshape，把五维的 `[2,30,256,20,2]` 合回 `[2,30,256,40]`。Q/K 两路的成对 Reshape、五维 Slice（编译后 `StridedSliceV2`）、Squeeze、Unsqueeze（编译后 `ExpandDims`）均有具体维度拒绝。QK/PV 虽在 `elementary_lib` 告警，随后在 `ascendc_lib` 的 `BatchMatMulV2` 检查通过，不能凭第一条告警断定矩阵乘法全面不兼容。 [CANN Kit 设备与回退设置](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/cannkit-hiai-options-8h/)
+
+`tools/prepare_dit_block_probe.py --rank4-rope` 把 batch 和 head 合并为 60，pair tensor 保持 `[60,256,20,2]`，取奇偶时保留单元素维度以广播 cos/sin。输出顺序、真机重放输入和权重字节均保持一致。ONNX Runtime CPU 上完整 block 与原图逐元素一致，相对 L2 为 0，独立的 RoPE 数值亦完全一致。外部权重沿用远端原有文件并校验 SHA-256。
+
+| 真机对照 | Build | 预热纯前向中位数 | 相对 FP32 参考 L2 |
+| --- | --- | ---: | ---: |
+| 原始五维独立 RoPE，NPU | 失败，复现 `key_rotated` | — | — |
+| 四维独立 RoPE，NPU | 通过 | 11.21 ms | 0.0394% |
+| 独立 Attention 核心，NPU | 通过 | 2.59 ms | 0.1268% |
+| 四维 RoPE 完整首 block，NPU | 通过 | 238.68 ms | 0.0912% |
+| 同一完整 block OM，CANN CPU | 通过 | 196.43 ms | 0.0485% |
+
+独立 Attention 核心为 QK、缩放、Softmax 和 PV，使用固定形状与合成激活。四维完整首 block 使用真实重放输入。NPU 两次运行均回读禁用 fallback，日志有 NPU 图初始化记录，未见 CPU 图执行记录。独立 CPU 对照得到 4 条 CPU 图执行记录。完整 block 加 BTC 布局桥接时含拷贝中位数为 239.93 ms。NPU 纯前向比同一 OM 的 CANN CPU 慢约 21.5%，目前只验证首 block、256 帧、首个全有效窗，逐算子耗时与整 DiT 收益待测。
+
 ## 0.6B 整链真机基线
 
 同台 Kirin9050 单轮生成 30 秒，复用手机安装的 0.6B 模型、词表裁剪版音乐头、测试歌词和 MuQ 文本风格。原生 `levo_stream_chain_profile` 以 `baseline` 模式运行 App 共用的 Stream Lab 代码，关闭逐算子回调。固定 seed 42，抑制提前 EOS，三模型共驻且串行推理。LLM 为 MNN CPU High 4 线程、W4 主体、W8 音乐头和分组动态 A8。DiT 为 CPU High 6 线程、两步 Euler、CFG 1.5。VAE 为 CPU Low 6 线程，四窗共执行 144 次融合 Snake。
