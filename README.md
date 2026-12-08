@@ -1,5 +1,7 @@
 # mobile_harmony_AImusic · levo-harmony
 
+当前推理与实验入口：[MNN CPU／CANN NPU 路径总览](docs/INFERENCE_PATHS.md) · [NPU 基准记录](docs/KIRIN_CANN_BENCHMARK.md) · [Ascend C 云端→麒麟9050迁移教程](docs/ASCENDC_CLOUD_TO_DEVICE.md)。执行通过、精度通过与性能收益分别记录；以下历史实验保留原有范围。
+
 | 要打开的App | GitHub源码目录 | 包名 |
 |---|---|---|
 | LeVo音乐1.0.6 | [music-app](music-app/) | `com.zhilee.levomusic` |

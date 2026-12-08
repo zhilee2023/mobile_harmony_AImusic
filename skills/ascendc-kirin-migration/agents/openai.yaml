@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ascend C 云端到麒麟迁移"
+  short_description: "编译 Ascend C 算子并在 HarmonyOS 真机验证兼容性、精度与性能"
+  default_prompt: "使用 $ascendc-kirin-migration 将指定 Ascend C 融合算子从云端 Linux 迁移到麒麟端侧并完成可复现实测。"
