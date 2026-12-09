@@ -71,6 +71,7 @@
 | [KIRIN_CANN_BENCHMARK.md](KIRIN_CANN_BENCHMARK.md) | 2026-12-08 基准：固定预缩放整网 Prefill/8 步 Decode 相对 L2 3.03%/5.50% 超门槛；幅值自适应 RMS 后 0.142%/0.262% 过 1%；该轮结束息屏，**速度需亮屏复测，不能宣称整网提速** |
 | [ASCEND_FUSED_OPS_TO_KIRIN.md](ASCEND_FUSED_OPS_TO_KIRIN.md) | 算子级精度定位与限制；自定义 NPU FP32 RMS 尚未部署（DelegateOp 打包受阻） |
 | [ASCENDC_CLOUD_TO_DEVICE.md](ASCENDC_CLOUD_TO_DEVICE.md) | 云端 Ascend C 开发→麒麟真机运行教程（操作指南性质，兼作历史迁移记录） |
+| [CPU_NPU_DECODE_COMPARISON_20261209.md](CPU_NPU_DECODE_COMPARISON_20261209.md) | 2026-12-09 0.6B 音乐 LLM 仅解码对照：CPU 30/60/120 全测（25.33/31.17/53.59 ms/token），NPU 30/60 自回归实测（273.5/401.1 ms/token，60 秒处为 CPU 的 12.87 倍）、120 秒两次执行器构建失败；温度相关不证降频、RSS 非独占；15 秒 CPU 整链 RTF2.080 而 NPU 无整链无音频、端到端不可比 |
 
 ## E. LLM 算子研究（llm-operator-app）
 
