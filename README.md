@@ -34,7 +34,7 @@ stream-app 两个 LarkStudio 模型的条件接口**不可混用**（详见[音�
 
 ## CPU MNN 与 NPU 实验边界
 
-- **App 与整链现状只在 MNN CPU 上运行**（音乐 LM 主体 W4＋音频头 W8＋分组动态 A8，MNN 管 KV，宿主调度 DiT/VAE）。
+- **App 与整链现状只在 MNN CPU 上运行**（音乐 LM 主体 W4＋音频头 W8 描述的是权重格式，MNN 管 KV，宿主调度 DiT/VAE）；动态量化请求按模型区分：0.6B 默认请求 `lmDynamicOption=2`，4B 在调用处传 0（`stream-app/entry/src/main/ets/pages/Index.ets`），实际激活精度取决于 MNN 后端与所选路径。
 - CANN NPU 是**独立实验路径**（ONNX→OM/OMC，四组七层、宿主更新 KV、FP16 权重自 W4/W8 解码），仅探针/重放级证据，整 App 未切换 NPU，尚无整链 NPU 音频。CANN CPU 对照是同 OM 的后端消融，不等于 MNN CPU。
 - 三条路径的区别表、各模块执行方式与代码入口见[推理路径总览](docs/INFERENCE_PATHS.md)；NPU 基准见[Kirin CANN 真机基准](docs/KIRIN_CANN_BENCHMARK.md)。
 
