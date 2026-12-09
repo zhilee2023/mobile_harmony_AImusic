@@ -8,6 +8,8 @@ import { SHORT_LYRICS, LONG_LYRICS } from './LyricPresets';
 
 interface ModelStatus { ready: boolean; count: number; total: number; error?: string; }
 interface StyleChoice { name: string; path: string; }
+interface BackendStageSupport { stage: string; title: string; supported: string[]; npuReason: string; }
+interface BackendMatrix { stages?: BackendStageSupport[]; }
 interface StreamEvent { kind: string; timeMs: number; runId: string; busy: boolean; generatedMs: number; playedMs: number; queueMs: number; detail: string; }
 @Entry
 @Component
@@ -18,6 +20,10 @@ struct Index {
   @State lyricPreset: number = 0;
   @State fillDuration: boolean = true;
   @State allCpuLow: boolean = false;
+  @State prefillBackend: string = 'cpu';
+  @State decodeBackend: string = 'cpu';
+  @State ditBackend: string = 'cpu';
+  @State backendMatrix: BackendStageSupport[] = [];
   @State styles: StyleChoice[] = [];
   @State styleIndex: number = 0;
   @State modelReady: boolean = false;
@@ -70,6 +76,49 @@ struct Index {
   }
   private time(ms: number): string { return `${Math.floor(ms / 60000)}:${Math.floor(ms / 1000 % 60).toString().padStart(2, '0')}`; }
   private durations(): number[] { return this.model === 0 ? [10.2, 15, 30, 60, 90, 120, 240, 300] : [10.2, 15, 30, 60, 90, 120]; }
+  private stageSupport(stage: string): BackendStageSupport | undefined {
+    for (const item of this.backendMatrix) if (item.stage === stage) return item;
+    return undefined;
+  }
+  private backendSupported(stage: string, backend: string): boolean {
+    const item = this.stageSupport(stage);
+    return item !== undefined && (item.supported ?? []).indexOf(backend) >= 0;
+  }
+  private npuReason(stage: string): string {
+    const item = this.stageSupport(stage);
+    return item !== undefined ? item.npuReason : '后端支持矩阵不可用，NPU按不可用处理';
+  }
+  private stageValue(stage: string): string {
+    if (stage === 'prefill') return this.prefillBackend;
+    if (stage === 'decode') return this.decodeBackend;
+    return this.ditBackend;
+  }
+  private chooseBackend(stage: string, backend: string): void {
+    if (this.busy || !this.backendSupported(stage, backend)) return;
+    if (stage === 'prefill') this.prefillBackend = backend;
+    else if (stage === 'decode') this.decodeBackend = backend;
+    else this.ditBackend = backend;
+  }
+  private backendViolation(): string {
+    if (!this.backendSupported('prefill', this.prefillBackend)) return `前缀计算 ${this.prefillBackend} 不受支持：${this.npuReason('prefill')}`;
+    if (!this.backendSupported('decode', this.decodeBackend)) return `自回归解码 ${this.decodeBackend} 不受支持：${this.npuReason('decode')}`;
+    if (!this.backendSupported('dit', this.ditBackend)) return `分块扩散 ${this.ditBackend} 不受支持：${this.npuReason('dit')}`;
+    return '';
+  }
+  private defaultBackendMatrix(): BackendStageSupport[] {
+    const reason = '未能获取后端支持矩阵（native.backends 不可用），NPU按不可用处理';
+    return [
+      { stage: 'prefill', title: '前缀计算 Prefill', supported: ['cpu'], npuReason: reason },
+      { stage: 'decode', title: '自回归解码 Decode', supported: ['cpu'], npuReason: reason },
+      { stage: 'dit', title: '分块扩散 DiT', supported: ['cpu'], npuReason: reason }
+    ];
+  }
+  private loadBackends(): void {
+    try {
+      const parsed = JSON.parse(native.backends()) as BackendMatrix;
+      this.backendMatrix = parsed.stages !== undefined && parsed.stages.length === 3 ? parsed.stages : this.defaultBackendMatrix();
+    } catch (_) { this.backendMatrix = this.defaultBackendMatrix(); }
+  }
   private phaseName(phase: string): string {
     switch (phase) {
       case 'loading': return '加载模型'; case 'prefill': return '前缀计算'; case 'decode': return '生成条件帧';
@@ -116,7 +165,7 @@ struct Index {
     } catch (error) { this.stage = String(error); }
   }
   aboutToAppear(): void {
-    this.refresh(); native.restore(this.root()); this.poll(); this.timer = setInterval(() => { this.poll(); }, 100);
+    this.refresh(); native.restore(this.root()); this.loadBackends(); this.poll(); this.timer = setInterval(() => { this.poll(); }, 100);
     const autoRun = AppStorage.get<string>('streamLabAutoRun');
     if (autoRun === 'replay-last') { AppStorage.delete('streamLabAutoRun'); setTimeout(() => { this.togglePlayback(); }, 500); }
     else if (autoRun === 'system-last') { AppStorage.delete('streamLabAutoRun'); setTimeout(() => { this.systemListen(); }, 500); }
@@ -130,6 +179,9 @@ struct Index {
       this.lmDynamicOption = AppStorage.get<number>('streamLabDynamicOption') ?? 2;
       this.vaeFusion = AppStorage.get<boolean>('streamLabVaeFusion') ?? true;
       this.allCpuLow = AppStorage.get<string>('streamLabPrecision') === 'low';
+      this.prefillBackend = AppStorage.get<string>('streamLabPrefillBackend') ?? 'cpu';
+      this.decodeBackend = AppStorage.get<string>('streamLabDecodeBackend') ?? 'cpu';
+      this.ditBackend = AppStorage.get<string>('streamLabDitBackend') ?? 'cpu';
       this.seed = AppStorage.get<number>('streamLabSeed') ?? 42;
       this.benchmarkRunTag = this.durationBenchmark ? (AppStorage.get<string>('streamLabRunTag') ?? '') : '';
       this.testStop = autoRun === 'stop-check'; this.refresh();
@@ -212,13 +264,15 @@ struct Index {
   }
   private async start(transport: boolean): Promise<void> {
     if (this.busy || (!transport && !this.modelReady)) return;
+    const backendError = this.backendViolation();
+    if (backendError.length > 0) { this.stage = backendError; this.record('backend-reject', backendError); return; }
     const fixedBenchmark = this.durationBenchmark;
     if (this.awakeRelease >= 0) { clearTimeout(this.awakeRelease); this.awakeRelease = -1; }
     this.busy = true; this.stopping = false; this.generatedMs = 0; this.playedMs = 0; this.seekDone = false;
     this.startedAt = Date.now(); this.playbackError = '';
     this.firstChunk = 0; this.stage = '准备实验'; await this.keepAwake(true);
     if (this.player) await this.player.close(); await this.releaseSystem(); this.player = this.createPlayer();
-    try { await this.player.open(); await native.start(this.root(), this.model, Math.round(this.seconds * 25), transport, this.lyrics, this.styles[this.styleIndex]?.path ?? '', JSON.stringify({ resident: this.model === 0, ditSteps: 2, cfg: true, seed: this.seed, croppedLm: this.model === 0 ? this.croppedLm() : '', lmDynamicOption: this.model === 0 ? this.lmDynamicOption : 0, lmPrecision: this.allCpuLow ? 'low' : 'high', ditPrecision: this.allCpuLow ? 'low' : 'high', projectionPrecision: this.allCpuLow ? 'low' : 'high', vaeFusion: this.vaeFusion, captureVaeInput: fixedBenchmark, longRun: this.seconds > 60, suppressEos: fixedBenchmark || this.fillDuration, runTag: fixedBenchmark ? this.benchmarkRunTag : '' })); }
+    try { await this.player.open(); await native.start(this.root(), this.model, Math.round(this.seconds * 25), transport, this.lyrics, this.styles[this.styleIndex]?.path ?? '', JSON.stringify({ resident: this.model === 0, ditSteps: 2, cfg: true, seed: this.seed, croppedLm: this.model === 0 ? this.croppedLm() : '', lmDynamicOption: this.model === 0 ? this.lmDynamicOption : 0, lmPrecision: this.allCpuLow ? 'low' : 'high', ditPrecision: this.allCpuLow ? 'low' : 'high', projectionPrecision: this.allCpuLow ? 'low' : 'high', vaeFusion: this.vaeFusion, prefillBackend: this.prefillBackend, decodeBackend: this.decodeBackend, ditBackend: this.ditBackend, captureVaeInput: fixedBenchmark, longRun: this.seconds > 60, suppressEos: fixedBenchmark || this.fillDuration, runTag: fixedBenchmark ? this.benchmarkRunTag : '' })); }
     catch (error) { this.stage = String(error); this.playbackError = String(error); this.record('start-error', String(error)); }
     finally { this.busy = false; this.stopping = false; this.durationBenchmark = false; this.poll(); if (fixedBenchmark) this.awakeRelease = setTimeout(() => { this.awakeRelease = -1; this.keepAwake(false); }, 15000); else await this.keepAwake(false); }
   }
@@ -256,6 +310,24 @@ struct Index {
             Toggle({ type: ToggleType.Switch, isOn: this.allCpuLow }).enabled(!this.busy).onChange((value: boolean) => { this.allCpuLow = value; })
             Text('全链CPU Low／FP16（实验）').fontSize(13)
           }.width('100%')
+        }.padding(16).backgroundColor(Color.White).borderRadius(20)
+        Column({ space: 10 }) {
+          Text('阶段算力 · 每阶段独立选择（实验）').fontSize(17).width('100%')
+          ForEach(this.backendMatrix, (stage: BackendStageSupport) => {
+            Column({ space: 4 }) {
+              Row({ space: 10 }) {
+                Text(stage.title).fontSize(13).layoutWeight(1)
+                Button('CPU').height(28).fontSize(12).backgroundColor(this.stageValue(stage.stage) === 'cpu' ? '#258F85' : '#E7EFEE')
+                  .fontColor(this.stageValue(stage.stage) === 'cpu' ? Color.White : '#244841').enabled(!this.busy)
+                  .onClick(() => { this.chooseBackend(stage.stage, 'cpu'); })
+                Button('NPU').height(28).fontSize(12).backgroundColor('#EFF2F1').fontColor('#8FA09D')
+                  .enabled(!this.busy && this.backendSupported(stage.stage, 'npu'))
+                  .onClick(() => { this.chooseBackend(stage.stage, 'npu'); })
+              }.width('100%')
+              if (!this.backendSupported(stage.stage, 'npu')) { Text(`NPU不可用：${stage.npuReason}`).fontSize(11).fontColor('#AB3535').width('100%') }
+            }.width('100%')
+          }, (stage: BackendStageSupport) => stage.stage)
+          Text('不支持组合已禁用；若经其它途径传入NPU，启动时直接报错拒绝，绝不静默回退CPU。').fontSize(12).fontColor('#667D80').width('100%')
         }.padding(16).backgroundColor(Color.White).borderRadius(20)
         Column({ space: 14 }) {
           Text(this.stage).fontSize(21).fontWeight(FontWeight.Medium).width('100%')

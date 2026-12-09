@@ -4,3 +4,4 @@ export const restore: (root: string) => string;
 export const poll: () => string;
 export const cancel: () => string;
 export const inspect: (root: string, model: number) => string;
+export const backends: () => string;

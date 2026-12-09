@@ -231,12 +231,38 @@ inline void writeChunk(const std::string& path,const std::vector<float>& pcm,int
     for(int t=0;t<count;++t)for(int c=0;c<2;++c){auto v=pcm[size_t(c)*491520+t];require(std::isfinite(v),"Invalid PCM");int16_t q=int16_t(std::clamp(v,-1.f,1.f)*32767);little(out,uint16_t(q),2);}
     out.close();require(out.good(),"Chunk file write failed");std::filesystem::rename(temp,path);
 }
+// Single source of truth for per-stage CPU/NPU support in stream-app.
+// NPU entries stay unsupported until a live prefix -> NPU Prefill -> compatible KV ->
+// autoregressive NPU decode -> real DiT condition chain is genuinely wired into this
+// runtime. Native-bench replay harnesses (StreamLabNpuFullLm / StreamLabNpuDitReplay)
+// validate offline fixture tensors and do NOT constitute an app-connected chain.
+inline void validateBackendSelection(const std::string& prefill,const std::string& decode,const std::string& dit){
+    for(const std::string* backend:{&prefill,&decode,&dit})require(*backend=="cpu"||*backend=="npu","Unknown stage backend, expected cpu or npu");
+    require(prefill=="cpu","NPU prefill rejected (fail-closed): stream-app has no live prefix->NPU prefill->KV handoff chain; only native-bench fixture replay exists");
+    require(decode=="cpu","NPU decode rejected (fail-closed): autoregressive NPU decode with app-compatible KV is not implemented; 4B hidden and 0.6B token condition paths are not interchangeable");
+    require(dit=="cpu","NPU DiT rejected (fail-closed): a full 22-layer DiT OM probe with 2-step CFG template/hybrid fixture exists in native-bench, but stream-app has no live condition wiring (masks/context/mu/x packing) or DiT OM execution path");
+}
+inline Json backendSupport(){
+    return {{"runtime","stream-app"},
+        {"failClosed",true},
+        {"note","Unsupported backend choices are rejected at run start and never fall back to CPU silently."},
+        {"stages",Json::array({
+            {{"stage","prefill"},{"title","前缀计算 Prefill"},{"supported",Json::array({"cpu"})},
+             {"npuReason","NPU Prefill未接入：应用运行时没有在线前缀捕获→HIAI OM分组执行→KV交接链路；现有NPU证据仅为native-bench固定fixture回放（prefix.f32+参考logits）"}},
+            {{"stage","decode"},{"title","自回归解码 Decode"},{"supported",Json::array({"cpu"})},
+             {"npuReason","NPU自回归解码未实现：缺少逐token KV追加的NPU执行与CPU兼容KV格式；且4B(隐层2560·hidden-projector)与0.6B(token 1024·cond-token查找)条件路径不同，不可互相替代"}},
+            {{"stage","dit"},{"title","分块扩散 DiT"},{"supported",Json::array({"cpu"})},
+             {"npuReason","NPU DiT未接入：native-bench已有整图22层DiT OM探针（2步CFG模板/混合fixture），但应用内缺少在线条件拼装（masks/context/mu/x）与DiT OM执行路径"}}
+        })}};
+}
 inline Json run(const std::string& appRoot,int choice,int requested,bool transport=false,const std::string& lyrics="",const std::string& npy="",const Json& options=Json::object(),bool latentOnly=false){
     const bool longRun=options.value("longRun",false),suppressEos=options.value("suppressEos",false);
     validateDuration(choice,requested,longRun);
     const int dynamicOption=options.value("lmDynamicOption",0);require(dynamicOption==0||dynamicOption==2,"Unsupported dynamic A8 option");
     const std::string lmPrecision=options.value("lmPrecision",std::string("high")),ditPrecision=options.value("ditPrecision",std::string("high")),projectionPrecision=options.value("projectionPrecision",std::string("high"));
     for(const auto& precision:{lmPrecision,ditPrecision,projectionPrecision})require(precision=="high"||precision=="low","Unsupported CPU precision experiment");
+    const std::string prefillBackend=options.value("prefillBackend",std::string("cpu")),decodeBackend=options.value("decodeBackend",std::string("cpu")),ditBackend=options.value("ditBackend",std::string("cpu"));
+    validateBackendSelection(prefillBackend,decodeBackend,ditBackend);
     const Json seedOption=options.value("seed",Json(42));require(seedOption.is_number_integer(),"Seed must be an integer");
     const int64_t seedValue=seedOption.get<int64_t>();require(seedValue>=0&&seedValue<=2147483647,"Seed outside supported range");const uint32_t seed=uint32_t(seedValue);
     const std::string smallCondition=options.value("smallCondition",std::string("token"));
@@ -256,7 +282,7 @@ inline Json run(const std::string& appRoot,int choice,int requested,bool transpo
     {std::lock_guard<std::mutex> lock(stateMutex);state={{"runId",id},{"busy",true},{"status","generating"},{"phase","loading"},{"chunks",Json::array()},
        {"generatedSamples",0},{"requestedFrames",requested},{"conditionFrames",0},{"model",choice},{"conditionMode",choice==0?smallCondition:"hidden-projector"},{"transportOnly",transport},{"diagnosticOnly",lyrics.empty()||transport||smallCondition!="token"},{"musicQualityClaimed",false},
        {"resident",resident},{"tokenPrefetch",prefetch},{"threads",{{"lm",lmThreads},{"dit",ditThreads},{"vae",vaeThreads}}},{"croppedLm",croppedLm},{"ditSteps",steps},{"cfgEnabled",cfg},{"cfgScale",cfg?1.5:0.},{"ditBatch",batch},{"unconditionalComputeRemoved",batch==1},{"chunkTimings",Json::array()},{"vaeFusion",vaeFusion},
-       {"lmDynamicOption",dynamicOption},{"seed",seed},{"noiseSeed",seed},{"precisions",{{"llm",lmPrecision},{"dit",ditPrecision},{"projection",projectionPrecision},{"vae","low"}}},{"suppressEos",suppressEos},{"longRun",longRun},{"captureVaeInput",captureVaeInput},{"runTag",options.value("runTag",std::string())}};}
+       {"lmDynamicOption",dynamicOption},{"seed",seed},{"noiseSeed",seed},{"precisions",{{"llm",lmPrecision},{"dit",ditPrecision},{"projection",projectionPrecision},{"vae","low"}}},{"backends",{{"prefill",prefillBackend},{"decode",decodeBackend},{"dit",ditBackend}}},{"suppressEos",suppressEos},{"longRun",longRun},{"captureVaeInput",captureVaeInput},{"runTag",options.value("runTag",std::string())}};}
     Trace trace;trace.phase(1);double lmTime=0,muTime=0,ditTime=0,vaeTime=0,ditSetup=0,vaeSetup=0;std::vector<float> conditions;std::unique_ptr<Prior> prior;
     std::unique_ptr<Graph> keptDit,keptVae;
     struct Fetched {std::vector<float> values;int count=0;bool eos=false;double elapsed=0;};std::future<Fetched> pending;
