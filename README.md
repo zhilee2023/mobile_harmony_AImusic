@@ -2,15 +2,20 @@
 
 当前推理与实验入口：[MNN CPU／CANN NPU 路径总览](docs/INFERENCE_PATHS.md) · [NPU 基准记录](docs/KIRIN_CANN_BENCHMARK.md) · [Ascend C 云端→麒麟9050迁移教程](docs/ASCENDC_CLOUD_TO_DEVICE.md) · [CPU/NPU研究交接skill](skills/levo-cpu-npu-research-handoff/SKILL.md)。执行通过、精度通过与性能收益分别记录；以下历史实验保留原有范围。
 
+> 2026-12-09 代理交接入口：[CPU/MNN 代理交接](docs/CPU_MNN_AGENT_HANDOFF.md) · [音乐模型条件交接](docs/MUSIC_MODEL_CONDITIONING_HANDOFF.md) · [ONNX→MNN/OM 代理交接](docs/ONNX_TO_MNN_OM_AGENT_HANDOFF.md)；skills：[模型替换 levo-model-adaptation](skills/levo-model-adaptation/SKILL.md) · [CPU/NPU研究交接 levo-cpu-npu-research-handoff](skills/levo-cpu-npu-research-handoff/SKILL.md) · [项目路由 levo-project](skills/levo-project/SKILL.md) · [手机操作 levo-phone-operations](skills/levo-phone-operations/SKILL.md)。
+
 | 要打开的App | GitHub源码目录 | 包名 |
 |---|---|---|
-| LeVo音乐1.0.6 | [music-app](music-app/) | `com.zhilee.levomusic` |
-| LeVo流式实验，本轮优化 | [stream-app](stream-app/) | `com.zhilee.levostreamlab` |
-| LeVo Harmony，历史研究App | [app](app/) | 见该工程AppScope |
+| LeVo流式实验，当前主入口 | [stream-app](stream-app/) | `com.zhilee.levostreamlab` |
+| LLM算子实验App，当前入口 | [llm-operator-app](llm-operator-app/) | `com.zhilee.llmoperatorlab` |
+| LeVo音乐1.0.6，历史App·已移出GitHub | music-app（仅本机副本与git历史） | `com.zhilee.levomusic` |
+| LeVo Harmony，历史研究App·已移出GitHub | app（仅本机副本与git历史） | 见本机副本该工程AppScope |
 
 在DevEco中打开对应子目录。首次拉取／换手机需重新配置本地调试签名，见[换手机安装指南](docs/INSTALL_ON_ANOTHER_PHONE.md)。仓库提供源码和未签名配置模板；证书、HAP及模型权重单独准备。
 
-首次打开前，在仓库根运行`powershell -NoProfile -File tools/init_harmony_app.ps1 -App stream-app`；LeVo音乐则改为`-App music-app`。该步骤生成DevEco识别工程需要的本地`build-profile.json5`，保留已有配置。
+2026-12-09 起仓库仅维护 [stream-app](stream-app/) 与 [llm-operator-app](llm-operator-app/)，新GitHub克隆／检出只包含这两个App。`app` 与 `music-app` 执行**仅GitHub移除**：两目录因Windows句柄锁定无法改名或外迁，改以 `git rm --cached -r` 从版本库暂存删除，本地目录连同未提交与已忽略文件完整保留原位（`.gitignore` 新增根级 `/app/`、`/music-app/`），不再初始化或构建。历史源码保留在 git 提交历史中可随时找回；历史实验记录、历史报告与共享 `runtime/` 均不变。
+
+首次打开前，在仓库根运行`powershell -NoProfile -File tools/init_harmony_app.ps1 -App stream-app`；`llm-operator-app`使用`tools/build_llm_operator_app.ps1`，无需该初始化。该步骤生成DevEco识别工程需要的本地`build-profile.json5`，保留已有配置；历史App不再初始化。
 
 独立改名安装：在**新克隆目录**中加`-BundleName com.yourname.mystreammusic -DisplayName "我的音乐实验"`，然后在DevEco为新包名自动签名。新App可与原版并存，见[完整步骤](docs/INSTALL_ON_ANOTHER_PHONE.md#拉取后改成可与原版并存的新app)。
 
@@ -102,6 +107,8 @@ python tools/load_backbone.py --checkpoint Qwen/Qwen3-0.6B
 
 ## 鸿蒙构建
 
-DevEco Studio SDK26，Windows运行`./build.ps1`。默认无签名，产物为`app/entry/build/default/outputs/default/entry-default-unsigned.hap`。需要在DevEco为**com.zhilee.levoharmony**设置自己的自动签名后才能装机；不要上传证书、密码或签名配置。
+当前维护App的构建：`stream-app` 首次先运行 `tools/init_harmony_app.ps1 -App stream-app` 生成本地 `build-profile.json5`，再用DevEco或 `tools/build_stream_app.ps1` 构建；`llm-operator-app` 使用 `tools/build_llm_operator_app.ps1`，无需初始化。见[换手机安装指南](docs/INSTALL_ON_ANOTHER_PHONE.md)。
+
+以下为**历史说明**，仅适用于已移出GitHub的本机 `app`（LeVo Harmony研究App）副本，新克隆不含该目录：DevEco Studio SDK26，Windows运行`./build.ps1`。默认无签名，产物为`app/entry/build/default/outputs/default/entry-default-unsigned.hap`。需要在DevEco为**com.zhilee.levoharmony**设置自己的自动签名后才能装机；不要上传证书、密码或签名配置。
 
 架构、尚未完成的部分和验收阶段见[架构说明](docs/architecture.md)。公开权重缩小的研究与许可证见[研究记录](docs/research.md)。不会将Qwen文本权重直接称为音乐模型，也不承诺0.85 RTF。

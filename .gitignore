@@ -67,3 +67,6 @@ llm-operator-app/entry/oh_modules/
 llm-operator-app/entry/.cxx/
 llm-operator-app/entry/build/
 llm-operator-app/entry/src/main/cpp/operator-local.cmake
+# 2026-12-09: retired apps removed from the GitHub tree only; local copies stay (root-only entries)
+/app/
+/music-app/

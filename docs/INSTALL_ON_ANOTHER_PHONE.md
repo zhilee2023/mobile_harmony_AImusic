@@ -1,7 +1,8 @@
 # 从GitHub拉取后，在另一台手机安装
 
-`main`里有两个独立工程：[music-app](../music-app/)是LeVo音乐1.0.6，
-[stream-app](../stream-app/)是本轮优化的LeVo流式实验。
+2026-12-09起新克隆中维护的独立工程是[stream-app](../stream-app/)（LeVo流式实验）与
+[llm-operator-app](../llm-operator-app/)（LLM算子实验）。`music-app`（LeVo音乐1.0.6）与
+`app`（LeVo Harmony研究App）已**仅从GitHub移除**：新克隆不含这两个目录，源码保留在git历史与本机副本。
 请在DevEco打开所需子目录，不把整个仓库根目录当成单个Harmony工程。
 
 ## 为什么拉取后没有现成签名
@@ -51,11 +52,10 @@ powershell -NoProfile -File tools/init_harmony_app.ps1 -App stream-app `
 2. 在仓库根目录初始化所选工程。该步骤无需SDK或MNN，只在文件不存在时创建配置，保留已有签名。
 
 ```powershell
-powershell -NoProfile -File tools/init_harmony_app.ps1 -App music-app
-# 本轮流式实验改用：-App stream-app
+powershell -NoProfile -File tools/init_harmony_app.ps1 -App stream-app
 ```
 
-3. DevEco打开脚本输出的`music-app`或`stream-app`完整目录，等待同步完成；不要打开`entry`。
+3. DevEco打开脚本输出的`stream-app`完整目录，等待同步完成；不要打开`entry`。
    若提示“不包含App／不是有效工程”，先核对该目录下的`build-profile.json5`已生成。
 4. 进入`File → Project Structure → Project → Signing Configs`，选择`default`产品，
    用自己的华为开发者账号登录并勾选`Automatically generate signature`。
@@ -80,7 +80,8 @@ pwsh -File tools/build_stream_app.ps1 -PrepareOnly `
 ```
 
 然后在DevEco中配置新手机的自动签名。构建时去掉`-PrepareOnly`。
-`tools/build_music_app.ps1`同样接受`-MnnRoot`和`-MnnLibrary`，首次构建会创建本地配置。
+`tools/build_music_app.ps1`同样接受`-MnnRoot`和`-MnnLibrary`，首次构建会创建本地配置；
+它面向的`music-app`已移出GitHub，仅本机保留副本可继续使用该脚本。
 两脚本均保留已存在的签名配置。更名命令应在自动签名之前执行。
 
 全新手机若只安装流式App，可在签名构建成功后运行：

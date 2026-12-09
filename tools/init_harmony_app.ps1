@@ -1,4 +1,4 @@
-param([ValidateSet('music-app','stream-app')][string]$App='stream-app',
+param([ValidateSet('stream-app')][string]$App='stream-app',
       [ValidatePattern('^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$')][string]$BundleName,
       [string]$DisplayName)
 $ErrorActionPreference='Stop'
