@@ -1,0 +1,5 @@
+display_name: LeVo CPU/NPU Research Handoff
+short_description: Take over and continue the LeVo Kirin9050 music-generation CPU/NPU inference and benchmarking research with honest, reproducible measurements.
+default_prompt: Take over the LeVo CPU/NPU inference research: read the skill and its references, verify the environment and artifact hashes, then continue from the current baseline without fabricating or extrapolating results.
+policy:
+  allow_implicit_invocation: true
