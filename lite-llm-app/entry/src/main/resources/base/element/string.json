@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "app_name",
+      "value": "Qwen NPU 基准"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Qwen NPU 基准"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Kirin 9050 · Decode"
+    }
+  ]
+}

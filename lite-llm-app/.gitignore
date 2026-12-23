@@ -1,0 +1,10 @@
+build-profile.json5
+!entry/build-profile.json5
+local.properties
+.hvigor/
+oh_modules/
+build/
+.idea/
+*.p12
+*.p7b
+*.cer
