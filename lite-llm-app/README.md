@@ -35,3 +35,9 @@ Run `python tools/d1_gate_sensitivity.py INPUT OUT.json` with the cropped MNN JS
 G128 weight change alone gives 4.781% / 16.241%. Avoid double quantization. These are local simulations on one input. They establish neither native S16S4 behavior nor decode speed.
 
 For the Kirin9050 CANN 9.2 custom operator template, use native-bench/ascendc/d1_host files under op_host and d1_gate_up_w4a8.cpp plus d1_w4a8.h under op_kernel. Keep template CMake files, configure for kirin9050 and build target binary. The scalar single-block probe requires contiguous A8[1024], signed low-first packed W4[6144,512], float group scales[6144,16], float token scale[1]. Host arithmetic check is d1_w4a8_check.cpp. Device integration, native mixed-width hardware execution and 97 tok/s remain unverified.
+
+### Kirin9050 device replay and custom packaging
+
+Awake 28-layer NPU baseline, 513 cached prefix positions, capacity 1280, seed 42, Top250 with EOS suppressed. All 64 autoregressive steps completed. Mean step 277.17 ms (3.61 tokens/s), including 274.94 ms RunSync. Total elapsed 24.558 s including setup and migration 5.903 s (2.61 tokens/s overall). Sampled process RSS peak 1278.61 MiB. No matched numerical reference or per-op hardware trace in this run.
+
+D1GateUpW4a8 built and installed as an isolated Linux vendor package. The custom ONNX conversion failed during OMG compatibility checking of delegate_graph0 (DelegateOp unsupported). Missing ascendcpp plugin and config diagnostics accompanied this failure. No deployable OMC or custom NPU speed result. Phone CPU reference passed G64 and G128 with 6144 rows each.
