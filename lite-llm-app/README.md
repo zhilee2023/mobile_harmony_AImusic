@@ -20,3 +20,18 @@ CMM-AL00，28 层音乐模型，513 位置，四组 OM。每次从当前 NPU Pre
 合成对照用 tools/kirin_d1_projection_pair.py 生成目录，沿用 benchmark_kirin_cann.py convert 和 pack，打包根目录名 pair-phone。用 tools/run_kirin_d1_pair.py --hdc HDC --probe DEVICE_PROBE pair.tar NEW_DIR 运行。8 轮交替正反序，每轮取三次 warm RunSync 中位数，再取跨轮中位数。任一轮未通过的方案不报告速度。
 
 Kirin 9050，FP16 权重 OM，M=1。Gate/Up 加 SiLU 乘法从 0.8444 降至 0.7698 ms，8/8 轮更快，合并版最大相对 L2 0.0703%。QKV 合并后直接切片再拼回的合成图 8/8 轮 L2=1，拒绝部署。需单独验证带实际 RoPE 和 KV 消费者的分支。优先尝试 gateup。未证实整网提速或 S16S4 运行。
+
+## Music D1 0.6B · Gate/Up verification
+
+The FP16 device CLI ran 64 forwards per arm with the same starting KV and Top250 sampling. ABBA baseline 278.94/273.35 ms per step, joined 276.91/271.12 ms. Mean decrease 0.77% across only two pairs. Only 14/64 sampled IDs agree across variants. Free running after divergence does not measure matched-input logits. Keep the baseline.
+
+Run `python tools/d1_gate_sensitivity.py INPUT OUT.json` with the cropped MNN JSON, external weights and prefix.f32 in INPUT. The script compares gated outputs at the last 16 of 513 prefix positions separately in each of 28 layers. Reference is reconstructed deployed weights with float arithmetic. Local relative L2, median / maximum across layers:
+
+| Weight treatment | Dynamic A8 | Simulated S16 ×1024 |
+|---|---:|---:|
+| Original reconstruction | 0.552% / 3.074% | 0.046% / 0.140% |
+| Requantized signed G128 | 4.798% / 16.298% | 4.779% / 16.241% |
+
+G128 weight change alone gives 4.781% / 16.241%. Avoid double quantization. These are local simulations on one input. They establish neither native S16S4 behavior nor decode speed.
+
+For the Kirin9050 CANN 9.2 custom operator template, use native-bench/ascendc/d1_host files under op_host and d1_gate_up_w4a8.cpp plus d1_w4a8.h under op_kernel. Keep template CMake files, configure for kirin9050 and build target binary. The scalar single-block probe requires contiguous A8[1024], signed low-first packed W4[6144,512], float group scales[6144,16], float token scale[1]. Host arithmetic check is d1_w4a8_check.cpp. Device integration, native mixed-width hardware execution and 97 tok/s remain unverified.
