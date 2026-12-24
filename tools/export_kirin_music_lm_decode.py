@@ -79,6 +79,19 @@ class LmGraph(OnnxGraph):
     def linear(self, value, weight, label):
         return self.node('Conv',[value,self.constant(label+'_weight',weight)],label,kernel_shape=[1,1])
 
+    def projections(self, x, weights, names, label, fused):
+        if not fused:
+            return [self.linear(x, w, label+n) for w,n in zip(weights,names)]
+        # Output-channel concatenation keeps each reduction and downstream layout intact.
+        joined = self.linear(x, np.concatenate(weights, axis=0), label+'joined_'+'_'.join(names))
+        start = 0
+        parts = []
+        for name, w in zip(names, weights):
+            end = start + w.shape[0]
+            parts.append(self.slice(joined, start, end, 1, label+name))
+            start = end
+        return parts
+
     def rotary(self, value, cosine, sine, params, label):
         value = self.rms(value,params['gamma'],params['epsilon'],3,label+'_norm')
         left = self.slice(value,0,HEAD//2,3,label+'_first')
@@ -89,7 +102,7 @@ class LmGraph(OnnxGraph):
         return self.node('Add',[direct,mixed],label)
 
 
-def export_group(source, dest, first, stop, capacity, plane_packing=False, dynamic_plane=False):
+def export_group(source, dest, first, stop, capacity, plane_packing=False, dynamic_plane=False, fusion="none"):
     past = capacity-1
     num_layers = stop-first
     output_cols = 17 if stop==28 else 1
@@ -118,8 +131,9 @@ def export_group(source, dest, first, stop, capacity, plane_packing=False, dynam
             norm_prefix = f'/blocks.{layer}/'
             eps,gamma = source.norm(norm_prefix+'input_layernorm/Mul_1_output_0')
             x = g.rms(prefix,gamma,eps,1,label+'attn_norm')
-            q,k,v = [g.linear(x,source.projection(source_prefix+f'self_attn/{p}_proj/Linear'),label+p)
-                     for p in ('q','k','v')]
+            names = ('q','k','v')
+            q,k,v = g.projections(x, [source.projection(source_prefix+f'self_attn/{p}_proj/Linear')
+                                     for p in names], names, label, fusion in ('qkv','both'))
             rope = source.params[source_prefix+'self_attn/FusedRoPE']
             q = g.rotary(g.reshape(q,[1,16,1,128],label+'q_hw'),cos,sin,rope['q_norm'],label+'q_rope')
             k = g.rotary(g.reshape(k,[1,8,1,128],label+'k_hw'),cos,sin,rope['k_norm'],label+'k_rope')
@@ -147,7 +161,9 @@ def export_group(source, dest, first, stop, capacity, plane_packing=False, dynam
             residual = g.node('Add',[prefix,attention],label+'attention_residual')
             eps,gamma = source.norm(norm_prefix+'post_attention_layernorm/Mul_1_output_0')
             x = g.rms(residual,gamma,eps,1,label+'mlp_norm')
-            gate,up = [g.linear(x,source.projection(source_prefix+f'mlp/{p}_proj/Linear'),label+p) for p in ('gate','up')]
+            names = ('gate','up')
+            gate,up = g.projections(x, [source.projection(source_prefix+f'mlp/{p}_proj/Linear')
+                                       for p in names], names, label, fusion in ('gateup','both'))
             activated = g.node('Mul',[g.silu(gate,label+'gate_silu'),up],label+'gated')
             down = g.linear(activated,source.projection(source_prefix+'mlp/down_proj/Linear'),label+'down')
             prefix = g.node('Add',[residual,down],label+'output')
@@ -190,6 +206,7 @@ def main():
     parser.add_argument('--group-size',type=int,default=7)
     parser.add_argument('--plane-packing',action='store_true',help='Use independent fixed-shape KV storage planes for long buckets')
     parser.add_argument('--dynamic-plane',action='store_true',help='Export a symbolic token dimension for OMG dynamic shapes')
+    parser.add_argument('--fusion',choices=['none','qkv','gateup','both'],default='none')
     args = parser.parse_args()
     if not ((4 if args.plane_packing else 2)<=args.capacity<=(6656 if args.plane_packing else 768)
             and 1<=args.group_size<=28):
@@ -198,10 +215,10 @@ def main():
         parser.error('--dynamic-plane requires --plane-packing')
     weights = LmWeights(args.graph,args.weights)
     args.output.mkdir(parents=True,exist_ok=False)
-    groups = [export_group(weights,args.output,first,min(first+args.group_size,28),args.capacity,args.plane_packing,args.dynamic_plane)
+    groups = [export_group(weights,args.output,first,min(first+args.group_size,28),args.capacity,args.plane_packing,args.dynamic_plane,args.fusion)
               for first in range(0,28,args.group_size)]
     (args.output/'layout.json').write_text(json.dumps({'capacity':args.capacity,'planePacking':args.plane_packing,
-                                                       'groups':groups},indent=2)+'\n',encoding='utf-8')
+                                                       'fusion':args.fusion,'groups':groups},indent=2)+'\n',encoding='utf-8')
 
 
 if __name__ == '__main__':
