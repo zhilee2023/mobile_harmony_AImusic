@@ -72,3 +72,23 @@ Phone asleep during compatibility check, NPU requested, runtime fallback disable
 No RunSync, latency, accuracy or throughput result. Portable OM defers this
 failure to device compilation. This only establishes a limitation of the observed
 unfused graph and runtime, not of fused Transformer paths or silicon.
+
+## Static activation comparison on the same synthetic Gate
+
+Run tools/d1_static_a8_controls.py after the floating and S16S8 controls.
+The S8 override was checked on the initialized quantizer. The W8 graph compiled
+with StaticQuant and QuantBatchMatmulV3. W4 G128 with static S8 instead failed
+MergeQuantizeBias in BatchMatMulV2, before device execution.
+
+NPU requested, runtime fallback disabled, screen awake. Rotate three orders
+four times, skip the first call of each build, 36 warm RunSync times per route.
+Identical single input. Last captured output compared with the same Torch FP32 result.
+
+| Route | Median ms | Q1 to Q3 ms | L2 vs FP32 | L2 vs DOPT |
+|---|---:|---:|---:|---:|
+| Floating | 0.623 | 0.582 to 0.828 | 0.0349% | n/a |
+| Static W8A16 | 0.763 | 0.718 to 0.941 | 0.3791% | 0.0710% |
+| Static W8A8 | 0.778 | 0.732 to 0.936 | 1.0063% | 0.2815% |
+
+Exploratory 2% vs FP32 passes W8A8 where 1% fails. No change to runtime
+thresholds. A single vector does not establish model accuracy or decode speed.
