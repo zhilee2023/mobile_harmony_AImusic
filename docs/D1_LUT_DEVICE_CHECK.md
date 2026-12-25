@@ -1,5 +1,7 @@
 # Kirin 9050 D1 LUT device check
 
+[中文总结与复现指南](KIRIN9050_NPU_QUANTIZATION.md)
+
 Synthetic probes only. CANN 9.2.0 mobile, Kirin9050, HiAI 111.636.120.010.
 Run tools/d1_dopt_lut_probe.py with DOPT LM on PYTHONPATH in a fresh private directory. Use matching OMG --framework=5 --platform=kirin9050 --target=omc --compress_conf=<name>_v2 per ONNX. Require matched layer 0 for inputs 0 and 1. Check kernel selection and device execution independently.
 
@@ -10,7 +12,7 @@ Run tools/d1_dopt_lut_probe.py with DOPT LM on PYTHONPATH in a fresh private dir
 | 1 x 1024 x 128 | 64 | _7 | 0 | 1 |
 | 16 x 1024 x 128 | 64 | _3 | 0 | 1 |
 
-Fallback disabled. NNRT 1 means OH_NN_FAILED. The two 3072 tests coincided with TSCH HWTS task exceptions (type 1, persistent task 1). No per-kernel trace maps this task ID to an operation. Stop repeated execution of these artifacts until compatibility or code generation changes.
+Fallback disabled. NNRT 1 means OH_NN_FAILED. The two 3072 tests coincided with TSCH HWTS task exceptions (type 1, persistent task 1). These early runs lacked a kernel mapping. Later G128 offset and fixed-weight controls identified QuantBatchMatmulV3_cdc71e8799d39fc17d92591a0d0e3327_7 with error 0x56060020. Stop repeated execution of these artifacts until compatibility or code generation changes.
 
 The 2,034,669-byte G64 artifact selected a UINT4 weight signature. DOPT reports conversion to S16S8 for the lookup path. Physical memory traffic and arithmetic are unverified. No valid throughput or numerical score for the LUT cases.
 
@@ -26,10 +28,10 @@ Screen awake. Each build uses one first call excluded and three warm RunSync cal
 First W-F-F-W twice gave warm medians 0.712 vs 0.625 ms.
 Reversed F-W-W-F eight times gave the following results (48 warm samples per path).
 
-| Control | OMC bytes | Median ms | Q1?Q3 ms | Relative L2 vs Torch FP32 |
+| Control | OMC bytes | Median ms | Q1–Q3 ms | Relative L2 vs Torch FP32 |
 |---|---:|---:|---:|---:|
-| Floating export | 6373246 | 0.639 | 0.581?0.807 | 0.0349% |
-| Static S16S8 per channel | 3326740 | 0.747 | 0.710?0.902 | 0.3791% |
+| Floating export | 6373246 | 0.639 | 0.581–0.807 | 0.0349% |
+| Static S16S8 per channel | 3326740 | 0.747 | 0.710–0.902 | 0.3791% |
 
 S16S8 relative L2 against DOPT was 0.0710%. DOPT vs FP32 was 0.3731%.
 These repeated small working sets do not establish DDR traffic, instruction precision or whole-model throughput.
