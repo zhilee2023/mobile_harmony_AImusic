@@ -4,7 +4,7 @@ The ONNX alone contains lookup indices, not floating-point model weights.
 """
 import json, torch, onnx
 import dopt_lm.do_opt as m
-for name,group,tokens,width in [("lut16a",64,1,3072),("lut128b",128,1,3072),("lutmini1",64,1,128),("lutmini16",64,16,128)]:
+for name,group,tokens,width in [("lut16a",64,1,3072),("lut128b",128,1,3072),("lutmini1",64,1,128),("lutmini16",64,16,128),("two512",512,1,128),("group1k",1024,1,128)]:
     m.set_npu_lut_dtype("v510",4,"INT8")
 
     torch.manual_seed(42)

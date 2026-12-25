@@ -36,3 +36,17 @@ These repeated small working sets do not establish DDR traffic, instruction prec
 G64 S16S8 failed in MergeQuantizeBias (half offset bias).
 Per-channel LUT S16S4 failed kernel selection. Input 4 quant_pre was UINT64 vs FLOAT16 in configuration 7.
 This is distinct from the grouped LUT execution failure above.
+
+## Group count and static A8 follow-up
+
+Synthetic 1024 to 128 projection, one token, same seed and LUT setting. Stop retrying unchanged HWTS failures.
+
+| Configuration | First failure or last verified stage |
+|---|---|
+| S16S4 group 512 | 429540-byte OMC, kernel suffix _7, Build 0, fallback disabled, RunSync 1. HWTS type 1 persistent task 1 during this attempt. |
+| S16S4 group 1024 | One scale per output. QuantBatchMatmulV3 input 4 UINT64 vs FLOAT16 in config 7. |
+| Quant_INT8-4_ECO group 64, ema_min_max | MergeQuantizeBias failed on BatchMatMulV2. |
+| Quant_INT8-4 per channel | CalculateHalfOffsetBias compares 131072 elements with 65536 bytes and rejects the packed filter. |
+| Quant_INT8-4 per channel, Conv2d 1x1 | ConvolutionVerifyInputsDataType rejects input 4 and filter 27. |
+
+The factor of two matches packed four-bit storage. It does not identify the runtime fault in the separate S16 path. No valid W4 throughput. Do not pad or reinterpret the compressed filter as bytes to bypass validation.
