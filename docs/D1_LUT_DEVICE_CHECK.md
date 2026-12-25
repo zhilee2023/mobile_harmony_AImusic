@@ -132,3 +132,15 @@ Low digit = (a & 15) - 8, high digit = a >> 4. Restore 8 times the column sum of
 weights. Both decomposition and byte unpack passed all 4096 signed scalar pairs
 and a synthetic 16 x 1024 by 1024 x 6144 product. Group scales must be applied
 after compensation within each group. No device throughput measured.
+
+## Runtime packed input and split arithmetic controls
+
+Kirin9050, 1024 x 128, fixed synthetic activation, two sets of input bytes.
+Device asleep at completion. Six warm RunSync calls per graph. Direct LUT to floating
+MatMul median 15.421 ms, max relative L2 0.0241%. Split arithmetic with explicit
+third compensation product median 15.642 ms, max relative L2 0.0367%.
+Both use floating BatchMatMulV2. MatMulInteger failed OMG ONNX precheck.
+tools/d1_runtime_msd.py generates fresh fixtures with the same shape and activation,
+using separate weight seeds. The measurements used the earlier rtbyte fixtures.
+A separate compile-only MmadFix probe added loads, M=16 K=64 N=16 and output store.
+A4W4 and A8W4 still yielded identical objects. No native integer execution verified.
