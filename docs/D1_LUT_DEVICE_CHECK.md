@@ -105,3 +105,16 @@ OMG rejected DelegateOp on the outer OMC. Exporting that main graph as OM succee
 (17133 bytes), but phone Build returned 1 with the same unsupported DelegateOp.
 Runtime fallback disabled. Build-only check, no execution, accuracy or latency claim.
 The inner artifact is not a standalone phone model.
+
+## ECO static A16 and process_onnx on Kirin9050
+
+Use tools/d1_eco_a16_export.py after d1_gate_controls.py. Run OMG with the matching
+_v2 sidecar, then python tools/check_d1_eco_gate.py LOG (add --unsigned for unsigned).
+This check targets verbose logs for this synthetic graph only. It does not prove W4 execution.
+The 2D control failed MatMul compatibility. The 3D G128 Gate using process_onnx
+produced external weights and prefixed names. An unmatched control reported OMG success
+but emitted BatchMatMulV2 without matching the quantization sidecar. Reject that artifact.
+After matching both inputs the compiler requested INT4 instead of UINT4 for configuration 7.
+unsigned_quant added offset.lora_A/B projections. Matching the main and offset A parameters
+still produced INT4 for the failing projection. The fallback compiler also reported missing topi.
+No device benchmark. This tests DOPT export APIs, not the full CANN_LLM package.
