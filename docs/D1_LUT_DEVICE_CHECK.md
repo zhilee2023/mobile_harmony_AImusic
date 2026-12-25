@@ -92,3 +92,16 @@ Identical single input. Last captured output compared with the same Torch FP32 r
 
 Exploratory 2% vs FP32 passes W8A8 where 1% fails. No change to runtime
 thresholds. A single vector does not establish model accuracy or decode speed.
+
+## Kirin9050 custom UB control
+
+Replace the scalar kernel translation unit with native-bench/ascendc/d1_gate_up_w4a8_ub.cpp
+in a separate copy of the project, retaining the original filename, registration and G64 contract.
+Do not link the two implementations together. This version stages activation and packed rows
+in local queues, then performs scalar unpack and dot products. No Cube acceleration is claimed.
+CANN 9.2.0 Kirin9050 binary and custom OPP package built. Host validation passed with the
+matching toolkit libmmpa loaded. ATC --keep-cache produced a 32161-byte delegate submodel.
+OMG rejected DelegateOp on the outer OMC. Exporting that main graph as OM succeeded
+(17133 bytes), but phone Build returned 1 with the same unsupported DelegateOp.
+Runtime fallback disabled. Build-only check, no execution, accuracy or latency claim.
+The inner artifact is not a standalone phone model.
