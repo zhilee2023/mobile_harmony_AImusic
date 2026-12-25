@@ -50,3 +50,25 @@ Synthetic 1024 to 128 projection, one token, same seed and LUT setting. Stop ret
 | Quant_INT8-4 per channel, Conv2d 1x1 | ConvolutionVerifyInputsDataType rejects input 4 and filter 27. |
 
 The factor of two matches packed four-bit storage. It does not identify the runtime fault in the separate S16 path. No valid W4 throughput. Do not pad or reinterpret the compressed filter as bytes to bypass validation.
+
+## Default dynamic ECO, separate offline and device checks
+
+Run tools/d1_eco_dynamic_probe.py with --variant default, silu or w8 in a fresh directory.
+This isolates DOPT Linear export, not the full Hugging Face ECO training pipeline.
+Seed 42, synthetic M=1 K=1024 N=3072. No manual LUT override. Quant_INT8-4_ECO
+resolved to omni_group_min_max G128, dyn_s8. Initialize quantizer state before
+collecting the reference. Without initialization the nonzero/finite guard failed.
+Initialized W4 had 24576 scales. The default ONNX contains one MatMul.
+Quantization comes from the matching sidecar. OMG logged node 0 inputs 0 and 1.
+
+| Variant | Target | Result |
+|---|---|---|
+| W4 G128 dynamic A8 | OMC | CheckOpSupported rejects DynamicDequant |
+| W4 G128 dynamic A8 + SiLU | OMC | Same rejection with internal MatMul output |
+| W8 G128 dynamic A8 | OMC | Same rejection |
+| W4 G128 dynamic A8 | OM | Exported 1869775 bytes. Device Build 1. Device CheckOpSupported rejects DynamicDequant |
+
+Phone asleep during compatibility check, NPU requested, runtime fallback disabled.
+No RunSync, latency, accuracy or throughput result. Portable OM defers this
+failure to device compilation. This only establishes a limitation of the observed
+unfused graph and runtime, not of fused Transformer paths or silicon.
