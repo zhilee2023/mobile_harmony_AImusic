@@ -144,3 +144,19 @@ tools/d1_runtime_msd.py generates fresh fixtures with the same shape and activat
 using separate weight seeds. The measurements used the earlier rtbyte fixtures.
 A separate compile-only MmadFix probe added loads, M=16 K=64 N=16 and output store.
 A4W4 and A8W4 still yielded identical objects. No native integer execution verified.
+
+## Kirin 9050 instruction audit, CANN 9.2.0
+
+Correction to the earlier compile probes. The 5101 MmadFix wrapper dispatches
+through dav_5161/kernel_operator_macro_impl.h. The unsupported-type branch
+produced no MATMUL_TO_L1 in the A4W4 or A8W4 objects. Direct calls to
+matmul_to_cbuf_s4s4 and matmul_to_cbuf_s8s4 failed with
+"cannot compile this builtin function yet" in the compiler header lines 1822 and 1821.
+The original LoadData2DParams probe also lacked a weight load.
+
+Compile-only control in native-bench/ascendc/d1_l0b_reuse_compile_only.cpp
+uses LoadData2DParamsV2. Inspect with llvm-objdump -d on the target object.
+At 0x1c0 LOAD_OUT_TO_L0B_2DV2 writes X5. At 0x1e0 and 0x20c
+MATMUL_TO_L1.s8s8 reads that same X5 operand, with separate activation loads
+and output stores. This establishes compiler emission for two A8W8 tiles.
+Numerical behavior, W4 residency, DDR traffic and device timing remain unverified.
