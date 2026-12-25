@@ -118,3 +118,17 @@ After matching both inputs the compiler requested INT4 instead of UINT4 for conf
 unsigned_quant added offset.lora_A/B projections. Matching the main and offset A parameters
 still produced INT4 for the failing projection. The fallback compiler also reported missing topi.
 No device benchmark. This tests DOPT export APIs, not the full CANN_LLM package.
+## Kirin 9050 low-bit compile probes
+
+CANN 9.2.0, architecture 5101. The basic Mmad call failed with undeclared MmadCal
+for A8W8, A4W4 and A8W4. The MmadFixBitModeParams overload built for all three.
+This was a type-instantiation probe with zero configuration, no operand initialization
+and no output validation. Do not run those artifacts. A4W4 and A8W4 object files
+had identical SHA256 (prefix c9c4161dc533459e3924). Mixed arithmetic needs independent
+instruction and device verification.
+
+Run python tools/d1_msd_check.py for signed integer reference checks.
+Low digit = (a & 15) - 8, high digit = a >> 4. Restore 8 times the column sum of
+weights. Both decomposition and byte unpack passed all 4096 signed scalar pairs
+and a synthetic 16 x 1024 by 1024 x 6144 product. Group scales must be applied
+after compensation within each group. No device throughput measured.
